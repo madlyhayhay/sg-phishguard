@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SG PhishGuard - Warning</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <link rel="stylesheet" href="warning.css">
+</head>
+<body>
+  <main class="wrap">
+    <div class="alert" role="alert">
+      <div class="icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.3 3.9 1.8 18.4A2 2 0 0 0 3.5 21.4h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
+          <path d="M12 9v4"/><path d="M12 17h.01"/>
+        </svg>
+      </div>
+      <h1 data-i18n="block.title">Stop! This website may be a scam</h1>
+      <p class="lead" data-i18n="block.lead"></p>
+    </div>
+
+    <section class="detail">
+      <h2 data-i18n="block.site">Website address</h2>
+      <p id="site" class="site"></p>
+    </section>
+
+    <section class="detail">
+      <h2 data-i18n="block.why">Why we stopped it</h2>
+      <ul id="reasons" class="reasons"></ul>
+    </section>
+
+    <section id="brandBox" hidden>
+      <p id="brandHint"></p>
+      <a id="openReal" class="button" rel="noopener noreferrer"></a>
+    </section>
+
+    <p class="helpline" data-i18n="block.helpline"></p>
+
+    <div class="actions">
+      <button id="safe" class="primary big" type="button" data-i18n="block.safe" autofocus>Go back to safety</button>
+      <button id="proceed" class="link" type="button" data-i18n="block.proceed">Proceed anyway</button>
+    </div>
+  </main>
+  <script src="../shared/settings.js"></script>
+  <script src="../shared/i18n.js"></script>
+  <script src="warning.js"></script>
+</body>
+</html>

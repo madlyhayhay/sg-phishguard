@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Community Noticeboard (DEMO)</title>
+  <style>
+    body { font: 18px/1.6 system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #111; }
+    .demo { background: #eef2ff; border: 2px solid #4338ca; padding: 10px 14px; border-radius: 8px; }
+    iframe { width: 100%; height: 420px; border: 2px solid #999; border-radius: 8px; margin-top: 16px; }
+    footer { color: #555; font-size: 15px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <p class="demo"><strong>HARMLESS TEST PAGE.</strong> Nothing here is real and nothing is sent anywhere.
+    It exists to show what SG PhishGuard does when a login box is borrowed from somewhere else and
+    dropped into a page that itself looks innocent.</p>
+
+  <h1>Community Noticeboard</h1>
+  <p>Welcome back. Lift maintenance for Block 123 is scheduled for next Tuesday, and the car park
+    will be resurfaced the following weekend.</p>
+  <p>To see your account, please sign in below.</p>
+
+  <!-- The page you are reading is the "innocent" part. The sign-in box is a separate document. -->
+  <iframe src="dbs-login.html" title="Sign in"></iframe>
+
+  <footer>The address bar shows this noticeboard, not the sign-in box. That gap is the whole trick,
+    and it is why SG PhishGuard checks each frame on its own.</footer>
+</body>
+</html>

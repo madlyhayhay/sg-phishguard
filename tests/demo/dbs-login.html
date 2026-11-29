@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DBS iBanking Login (DEMO)</title>
+  <style>
+    body { font: 18px/1.5 system-ui, sans-serif; max-width: 460px; margin: 60px auto; padding: 0 16px; }
+    .demo { background: #eef2ff; border: 2px solid #4338ca; padding: 10px 14px; border-radius: 8px; }
+    input { display: block; width: 100%; padding: 10px; margin: 8px 0 16px; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <p class="demo"><strong>HARMLESS TEST PAGE.</strong> This is not a real login. It exists only to try SG PhishGuard's
+    "do not type here" warning. The form below goes nowhere.</p>
+  <h1>DBS iBanking Login</h1>
+  <p>Please verify your account. Enter your password and OTP within 24 hours.</p>
+  <form onsubmit="event.preventDefault(); alert('Demo only. Nothing was sent.');">
+    <label for="u">User ID</label><input id="u" name="user" autocomplete="off">
+    <label for="p">Password</label><input id="p" name="pass" type="password" autocomplete="off">
+    <button type="submit">Log in</button>
+  </form>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "SG PhishGuard",
+  "version": "1.2.0",
+  "description": "Stops you before you enter a suspicious website. Built for Singapore scams (bank, SingPass, CPF, IRAS, SingPost, Shopee and more). Runs locally.",
+  "minimum_chrome_version": "120",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "SG PhishGuard",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "permissions": [
+    "storage",
+    "webNavigation",
+    "alarms",
+    "contextMenus",
+    "notifications",
+    "activeTab",
+    "declarativeNetRequest",
+    "unlimitedStorage"
+  ],
+  "optional_host_permissions": [
+    "https://safebrowsing.googleapis.com/*",
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content/content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": false
+    }
+  ],
+  "host_permissions": [
+    "https://openphish.com/*",
+    "https://phishing.army/*",
+    "https://raw.githubusercontent.com/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "sg_blocklist",
+        "enabled": true,
+        "path": "data/dnr-rules.json"
+      }
+    ]
+  }
+}

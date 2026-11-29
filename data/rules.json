@@ -1,0 +1,519 @@
+{
+  "version": 1,
+  "_help": "Every rule has an id, a weight (points added to the 0-100 score) and an English reason. Translations live in i18n/*.json under 'rule.<id>'. Types: 'builtin' (logic in background/engine.js, weight/params here), 'regex' (target: host|path|query|pathquery|url|text), 'tld', 'hostlist'. pathBased:true rules are skipped on reputable sites (search engines, news). 'group' rules share a cap in groupCaps.",
+  "thresholds": {
+    "low": {
+      "block": 80,
+      "warn": 50
+    },
+    "medium": {
+      "block": 70,
+      "warn": 40
+    },
+    "high": {
+      "block": 60,
+      "warn": 30
+    }
+  },
+  "groupCaps": {
+    "theme": 45,
+    "shape": 35
+  },
+  "_groupCaps_help": "'shape' holds the rules that only describe how the address looks (length, hyphens, subdomains, randomness). Real content-delivery hostnames trip several at once, so together they stay below the 40-point warning threshold and need a brand, theme or list signal to raise a warning.",
+  "rules": [
+    {
+      "id": "data_url",
+      "type": "builtin",
+      "weight": 100,
+      "reason": "This link contains hidden code instead of a normal website address."
+    },
+    {
+      "id": "ip_host",
+      "type": "builtin",
+      "weight": 40,
+      "reason": "The address is a string of numbers, not a real website name."
+    },
+    {
+      "id": "long_url",
+      "type": "builtin",
+      "weight": 10,
+      "min": 100,
+      "reason": "The web address is unusually long.",
+      "group": "shape"
+    },
+    {
+      "id": "very_long_url",
+      "type": "builtin",
+      "weight": 10,
+      "min": 200,
+      "reason": "The web address is extremely long, which scammers use to hide where it really goes.",
+      "group": "shape"
+    },
+    {
+      "id": "many_subdomains",
+      "type": "builtin",
+      "weight": 15,
+      "min": 3,
+      "reason": "The address has many extra parts in front, a trick to look like a trusted site.",
+      "group": "shape"
+    },
+    {
+      "id": "at_sign",
+      "type": "builtin",
+      "weight": 45,
+      "reason": "The address contains an @ sign, which can hide the real website."
+    },
+    {
+      "id": "no_https",
+      "type": "builtin",
+      "weight": 15,
+      "reason": "This site is not using a secure (HTTPS) connection."
+    },
+    {
+      "id": "hyphen_abuse",
+      "type": "builtin",
+      "weight": 15,
+      "min": 2,
+      "reason": "The address has several hyphens, which is common in fake websites.",
+      "group": "shape"
+    },
+    {
+      "id": "punycode",
+      "type": "builtin",
+      "weight": 25,
+      "reason": "The address is written in another alphabet, so it may not be the name you expect."
+    },
+    {
+      "id": "mixed_script",
+      "type": "builtin",
+      "weight": 45,
+      "reason": "The address mixes letters from two different alphabets, a trick used to imitate real names."
+    },
+    {
+      "id": "homoglyph_brand",
+      "type": "builtin",
+      "weight": 80,
+      "reason": "The address uses look-alike letters to imitate {brand}."
+    },
+    {
+      "id": "digit_swap",
+      "type": "builtin",
+      "weight": 70,
+      "reason": "The address swaps letters for numbers to imitate {brand}."
+    },
+    {
+      "id": "typosquat",
+      "type": "builtin",
+      "weight": 70,
+      "reason": "The address is spelled almost like {brand}'s real site ({official}) but is not the same."
+    },
+    {
+      "id": "brand_in_domain",
+      "type": "builtin",
+      "weight": 70,
+      "reason": "This site is pretending to be {brand}. The real {brand} site is {official}."
+    },
+    {
+      "id": "brand_in_subdomain",
+      "type": "builtin",
+      "weight": 70,
+      "reason": "The address starts with {brand}, but the real website is {official}. Scammers hide behind the front part of the address."
+    },
+    {
+      "id": "brand_on_cdn",
+      "type": "builtin",
+      "weight": 40,
+      "reason": "This is a file-storage address that mentions {brand}. It may be genuine, but {brand}'s real website is {official}."
+    },
+    {
+      "id": "brand_other_tld",
+      "type": "builtin",
+      "weight": 45,
+      "reason": "This may be a {brand} site for another country, but it is not one of the official {brand} addresses we know ({official}). Check carefully before you sign in."
+    },
+    {
+      "id": "brand_in_path",
+      "type": "builtin",
+      "weight": 30,
+      "pathBased": true,
+      "reason": "The address mentions {brand}, but it is not on {brand}'s real website ({official})."
+    },
+    {
+      "id": "gov_lookalike",
+      "type": "builtin",
+      "weight": 20,
+      "reason": "Singapore government websites always end in .gov.sg. This one does not."
+    },
+    {
+      "id": "random_string",
+      "type": "builtin",
+      "weight": 15,
+      "reason": "The site name looks like random letters and numbers.",
+      "group": "shape"
+    },
+    {
+      "id": "redirect_param",
+      "type": "builtin",
+      "weight": 25,
+      "pathBased": true,
+      "reason": "The link contains a hidden redirect to another website."
+    },
+    {
+      "id": "redirect_to_risky",
+      "type": "builtin",
+      "weight": 80,
+      "pathBased": true,
+      "reason": "The link secretly sends you to a risky website ({target}). (weight = % of the target's own score)"
+    },
+    {
+      "id": "new_domain_pattern",
+      "type": "builtin",
+      "weight": 10,
+      "reason": "The site name looks freshly made up (numbers or a year added).",
+      "group": "shape"
+    },
+    {
+      "id": "brand_in_page",
+      "type": "builtin",
+      "weight": 35,
+      "reason": "This page shows {brand}'s name and asks for a password or payment, but it is not {brand}'s real site ({official})."
+    },
+    {
+      "id": "feed_url",
+      "type": "builtin",
+      "weight": 90,
+      "reason": "This exact page is on a public list of known phishing sites."
+    },
+    {
+      "id": "feed_host",
+      "type": "builtin",
+      "weight": 60,
+      "reason": "This website appears on a public list of known phishing sites."
+    },
+    {
+      "id": "feed_phishdb",
+      "type": "builtin",
+      "weight": 100,
+      "reason": "This website is on a public list of around 390,000 known phishing sites."
+    },
+    {
+      "id": "safe_browsing",
+      "type": "builtin",
+      "weight": 90,
+      "reason": "Google Safe Browsing reports this page as dangerous."
+    },
+    {
+      "id": "suspicious_tld",
+      "type": "tld",
+      "weight": 20,
+      "reason": "The address ends in .{tld}, which is often used for scam websites.",
+      "tlds": [
+        "xyz",
+        "top",
+        "cc",
+        "vip",
+        "link",
+        "shop",
+        "click",
+        "icu",
+        "cyou",
+        "buzz",
+        "rest",
+        "cfd",
+        "sbs",
+        "monster",
+        "work",
+        "support",
+        "live",
+        "online",
+        "site",
+        "store",
+        "tk",
+        "ml",
+        "ga",
+        "cf",
+        "gq",
+        "one",
+        "fun",
+        "life",
+        "world",
+        "bond",
+        "quest",
+        "lol",
+        "cam",
+        "men",
+        "loan",
+        "win",
+        "bid",
+        "stream",
+        "download",
+        "review",
+        "party",
+        "trade",
+        "zip",
+        "mov"
+      ]
+    },
+    {
+      "id": "shortener",
+      "type": "hostlist",
+      "weight": 40,
+      "reason": "This is a shortened link, so you can't see where it really goes.",
+      "hosts": [
+        "bit.ly",
+        "tinyurl.com",
+        "s.id",
+        "rb.gy",
+        "cutt.ly",
+        "t.ly",
+        "is.gd",
+        "ow.ly",
+        "shorturl.at",
+        "tiny.cc",
+        "v.gd",
+        "rebrand.ly",
+        "goo.gl"
+      ]
+    },
+    {
+      "id": "free_hosting",
+      "type": "hostlist",
+      "weight": 15,
+      "suffix": true,
+      "reason": "The page is on a free website builder, which scammers often use.",
+      "hosts": [
+        "github.io",
+        "pages.dev",
+        "netlify.app",
+        "vercel.app",
+        "web.app",
+        "firebaseapp.com",
+        "weebly.com",
+        "wixsite.com",
+        "blogspot.com",
+        "glitch.me",
+        "workers.dev",
+        "herokuapp.com",
+        "ngrok-free.app",
+        "ngrok.io",
+        "trycloudflare.com",
+        "webflow.io",
+        "framer.website",
+        "godaddysites.com",
+        "carrd.co",
+        "000webhostapp.com",
+        "infinityfreeapp.com",
+        "r2.dev",
+        "ondigitalocean.app",
+        "pantheonsite.io",
+        "repl.co",
+        "replit.app",
+        "somee.com",
+        "ocry.com",
+        "prohoster.biz",
+        "netlify.live",
+        "surge.sh",
+        "neocities.org",
+        "gitbook.io",
+        "notion.site",
+        "wordpress.com",
+        "blogspot.sg",
+        "zohosites.com",
+        "mystrikingly.com",
+        "square.site",
+        "my.canva.site",
+        "durable.co",
+        "softr.app",
+        "bubbleapps.io",
+        "onrender.com",
+        "fly.dev",
+        "koyeb.app",
+        "deno.dev",
+        "azurestaticapps.net",
+        "cloudfunctions.net",
+        "web.core.windows.net",
+        "mybluehost.me",
+        "temp.swtest.ru",
+        "byethost.com",
+        "serveo.net",
+        "loca.lt"
+      ]
+    },
+    {
+      "id": "messaging_link",
+      "type": "hostlist",
+      "weight": 25,
+      "reason": "The link goes to a Telegram or WhatsApp chat. Banks and the government never ask for payment this way.",
+      "hosts": [
+        "t.me",
+        "telegram.me",
+        "telegram.dog",
+        "wa.me",
+        "chat.whatsapp.com"
+      ]
+    },
+    {
+      "id": "urgent_words",
+      "type": "regex",
+      "target": "url",
+      "weight": 12,
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "(verify|verification|suspend|locked|unlock|urgent|refund|claim|immediately|reactivate|expire[ds]?|confirm-)",
+      "reason": "The address uses pressure words such as verify, urgent, locked or refund."
+    },
+    {
+      "id": "theme_parcel",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "(parcel|delivery|redeliver|redelivery|package|shipment|postal|speedpost).{0,30}(fail|unable|pending|reschedul|fee|address|held|customs|unpaid|missed)|(fail|missed|pending|unpaid).{0,30}(parcel|delivery|package)",
+      "reason": "Looks like a fake parcel or delivery-failure message."
+    },
+    {
+      "id": "theme_toll",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "(^|[^a-z])(erp|toll)([^a-z]|$)|traffic[-_ ]?(fine|summons|offence)|summons|demerit|parking[-_ ]?fine|unpaid[-_ ]?(fine|toll|erp)|outstanding[-_ ]?(fine|toll)",
+      "reason": "Looks like a fake ERP, toll or traffic-fine notice."
+    },
+    {
+      "id": "theme_tax",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "(iras|tax)[-_ ]?(refund|rebate|return)|(refund|rebate).{0,15}(iras|tax)",
+      "reason": "Looks like a fake tax refund (IRAS) message."
+    },
+    {
+      "id": "theme_cpf",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "cpf.{0,20}(payout|withdraw|refund|claim|bonus|top[-_ ]?up|unclaimed)",
+      "reason": "Looks like a fake CPF payout message."
+    },
+    {
+      "id": "theme_singpass",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "(singpass|corppass|myinfo).{0,20}(verif|suspend|expire|update|unlock|reactivat|confirm|renew)",
+      "reason": "Looks like a fake SingPass or CorpPass verification."
+    },
+    {
+      "id": "theme_bank_locked",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "(account|acct|card|ibanking|digibank).{0,15}(lock|suspend|freeze|frozen|restrict|deactivat|blocked)|(lock|suspend|freez|restrict|block)(ed)?[-_ ]?(account|acct|card)",
+      "reason": "Looks like a fake 'your account is locked' warning."
+    },
+    {
+      "id": "theme_paynow",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "paynow.{0,20}(refund|verif|receiv|claim|confirm|reverse|unlock)",
+      "reason": "Looks like a fake PayNow refund or verification."
+    },
+    {
+      "id": "theme_carousell",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "carousell.{0,20}(pay|buyer|seller|escrow|secure|verif|wallet|delivery)",
+      "reason": "Looks like a fake Carousell buyer or seller payment link."
+    },
+    {
+      "id": "theme_job",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "(part[-_ ]?time|work[-_ ]?from[-_ ]?home|wfh|online[-_ ]?task|commission|earn).{0,20}(job|income|daily|per[-_ ]?day|task|hiring)|(hiring|recruit).{0,20}(like|rating|review|task)",
+      "reason": "Looks like a fake job or online task scam."
+    },
+    {
+      "id": "theme_invest",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "(guarantee|assured|risk[-_ ]?free).{0,20}(return|profit|income|payout)|(crypto|usdt|bitcoin|btc|forex).{0,20}(invest|profit|signal|double|mining)|(double|triple).{0,10}(your[-_ ]?)?(money|investment)",
+      "reason": "Promises guaranteed investment or crypto returns, a common scam."
+    },
+    {
+      "id": "theme_utility",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "(sp[-_ ]?(group|services)|utility|utilities|electricity|water[-_ ]?bill|gas[-_ ]?bill).{0,25}(overdue|unpaid|disconnect|suspend|pay|bill|arrears)",
+      "reason": "Looks like a fake utility bill (SP Group) notice."
+    },
+    {
+      "id": "theme_coe",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "(coe|lta|road[-_ ]?tax|vehicle|onemotoring|motoring).{0,20}(renew|expire|fine|pay|overdue|summon|penalt)",
+      "reason": "Looks like a fake LTA, COE or road tax notice."
+    },
+    {
+      "id": "theme_voucher",
+      "type": "regex",
+      "target": "url",
+      "weight": 25,
+      "group": "theme",
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "(shopee|lazada|grab|shopback|qoo10|amazon|ntuc|fairprice).{0,25}(refund|voucher|reward|gift|claim|prize|lucky|free)",
+      "reason": "Looks like a fake Shopee, Lazada or Grab refund or voucher."
+    },
+    {
+      "id": "text_urgent",
+      "type": "regex",
+      "target": "text",
+      "requiresForm": true,
+      "weight": 15,
+      "flags": "i",
+      "pattern": "(verify your|confirm your|account (has been |is )?(locked|suspended|restricted)|enter your (otp|pin|password)|one[- ]time password|\\botp\\b|card number|\\bcvv\\b|within 24 hours|act now)",
+      "reason": "The page pressures you to give a password, OTP or card details."
+    }
+  ]
+}

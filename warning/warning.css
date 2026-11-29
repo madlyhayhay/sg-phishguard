@@ -1,0 +1,104 @@
+/* The interstitial. One statement, one obvious way out, everything else quieter.
+ * No stacked cards: the hierarchy comes from size and space. */
+body { background: var(--bg); }
+
+.wrap {
+  max-width: 54rem;
+  margin: 0 auto;
+  padding: clamp(var(--space-5), 6vh, 72px) var(--space-5) var(--space-6);
+}
+
+/* --- the statement --- */
+.alert {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  padding: 0 0 var(--space-5);
+  border: 0;
+  background: none;
+}
+.alert .icon-wrap {
+  width: 48px; height: 48px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.alert .icon-wrap svg { width: 26px; height: 26px; }
+.alert h1 {
+  font-size: clamp(var(--fs-xl), 4.5vw, var(--fs-2xl));
+  color: var(--bad);
+  align-self: center;
+}
+.lead {
+  grid-column: 2;
+  font-size: var(--fs-md);
+  color: var(--ink);
+  max-width: 54ch;
+  margin: 0;
+}
+
+/* --- detail: label above value, separated by rules --- */
+.detail { border-top: 1px solid var(--hairline); padding: var(--space-4) 0; }
+.detail h2 {
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  font-weight: 650;
+  margin-bottom: var(--space-2);
+}
+.site {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  word-break: break-all;
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+}
+.detail ul.reasons li { font-size: var(--fs-md); }
+
+/* --- the real site --- */
+#brandBox {
+  border-top: 1px solid var(--hairline);
+  padding: var(--space-4) 0;
+}
+#brandHint { font-size: var(--fs-sm); color: var(--muted); max-width: 60ch; }
+
+/* --- what to do if you already typed something --- */
+.helpline {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-left: 3px solid var(--brand);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--brand-wash);
+  box-shadow: none;
+  font-size: var(--fs-sm);
+  max-width: 62ch;
+}
+
+/* --- actions: one primary, the escape hatch as plain text --- */
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+button.big {
+  min-height: 52px;
+  font-size: var(--fs-md);
+  padding: 0 var(--space-5);
+}
+#proceed { color: var(--muted); font-size: var(--fs-xs); }
+#proceed.confirm { color: var(--bad); font-weight: 650; text-decoration-thickness: 2px; }
+
+@media (max-width: 560px) {
+  .alert { grid-template-columns: 1fr; }
+  .alert .lead, .alert h1 { grid-column: 1; }
+  button.big { width: 100%; }
+}

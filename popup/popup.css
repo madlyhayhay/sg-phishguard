@@ -1,0 +1,116 @@
+/* Popup: one focal verdict, then detail. 360px is the practical width for a Chrome popup. */
+body { width: 360px; background: var(--surface); }
+main { padding: 0; }
+
+/* --- verdict header: the score is the subject of the page, so it leads --- */
+.head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  background: linear-gradient(to bottom, var(--brand-wash), transparent);
+  border-bottom: 1px solid var(--hairline);
+}
+#gauge { display: block; }
+#status { font-size: var(--fs-sm); }
+.host {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  margin-top: 5px;
+  word-break: break-all;
+  line-height: 1.4;
+}
+
+/* Everything between the header and the footer shares one content column. Giving each block its
+   own padding invites specificity fights, so the padding is declared once per block below. */
+#note, .actions, .checker { padding-inline: var(--space-4); }
+#note { margin: var(--space-3) 0 0; font-size: var(--fs-sm); }
+
+/* --- findings --- */
+#reasonsBox { border: 0; box-shadow: none; background: none; margin: 0;
+              padding: var(--space-4) var(--space-4) 0; }
+#reasonsBox h2 {
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  font-weight: 650;
+  margin-bottom: var(--space-2);
+}
+
+/* --- the real site, when a brand is being imitated --- */
+#brandBox {
+  margin: var(--space-4) 0 0;
+  padding: 0 var(--space-4);
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+#brandBox button { width: 100%; }
+
+.actions { margin-top: var(--space-4); }
+.actions .row { gap: var(--space-2); }
+.actions .row button { flex: 1 1 0; min-width: 0; }
+#reportHint { margin: var(--space-2) 0 0; }
+
+/* --- paste-a-message checker --- */
+.checker {
+  margin: var(--space-4) 0 0;
+  padding-block: 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.checker summary {
+  padding: var(--space-3) 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.checker summary::-webkit-details-marker { display: none; }
+.checker summary::before {
+  content: "";
+  width: 7px; height: 7px; flex: none;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform .15s ease;
+}
+.checker[open] summary::before { transform: rotate(45deg); }
+.checker > p { font-size: var(--fs-xs); color: var(--muted); }
+.checker textarea { font-size: var(--fs-sm); margin-bottom: var(--space-2); }
+.checker > button { width: 100%; }
+#checkOut { margin-top: var(--space-3); font-size: var(--fs-sm); }
+#checkOut strong {
+  display: block;
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  margin: var(--space-3) 0 var(--space-1);
+}
+#checkOut ul { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); }
+#checkOut .link-url {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  word-break: break-all;
+  color: var(--muted);
+}
+
+/* --- footer --- */
+.foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--hairline);
+  background: var(--surface-sunken);
+}

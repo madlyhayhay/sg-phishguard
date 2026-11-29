@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SG PhishGuard</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main id="app" aria-live="polite">
+    <header class="head">
+      <svg id="gauge" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="gaugeLabel">
+        <title id="gaugeLabel">Risk score</title>
+        <circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="5" opacity=".14"></circle>
+        <circle id="gaugeArc" cx="32" cy="32" r="27" fill="none" stroke="var(--ok)" stroke-width="5"
+                stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6"
+                transform="rotate(-90 32 32)"></circle>
+        <text id="gaugeNum" x="32" y="38" text-anchor="middle" font-size="19" font-weight="650"
+              fill="currentColor" style="font-variant-numeric:tabular-nums">-</text>
+      </svg>
+      <div>
+        <div id="status" class="pill ok" data-i18n="popup.checking">Checking...</div>
+        <div id="host" class="host"></div>
+      </div>
+    </header>
+
+    <p id="note" class="muted small" hidden></p>
+
+    <section id="reasonsBox" hidden>
+      <h2 data-i18n="popup.why">Why we are worried</h2>
+      <ul id="reasons" class="reasons"></ul>
+    </section>
+
+    <div id="brandBox" hidden>
+      <button id="openReal" class="primary" type="button"></button>
+    </div>
+
+    <div class="actions">
+      <div class="row">
+        <button id="report" type="button" data-i18n="popup.report">Report this page</button>
+        <button id="trust" type="button" data-i18n="popup.trust">Trust this site</button>
+      </div>
+      <p id="reportHint" class="xs muted" hidden></p>
+    </div>
+
+    <details class="checker">
+      <summary data-i18n="check.title">Got a suspicious message?</summary>
+      <p data-i18n="check.hint"></p>
+      <textarea id="msg" rows="4" aria-label="Message" spellcheck="false"></textarea>
+      <button id="checkMsg" type="button" data-i18n="check.btn">Check message</button>
+      <div id="checkOut" aria-live="polite"></div>
+    </details>
+
+    <footer class="foot">
+      <button id="settings" type="button" class="link" data-i18n="popup.settings">Settings</button>
+      <button id="practice" type="button" class="link" data-i18n="popup.practice">Scam practice</button>
+    </footer>
+  </main>
+  <script src="../shared/settings.js"></script>
+  <script src="../shared/i18n.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

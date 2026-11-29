@@ -1,0 +1,16 @@
+# Build artifacts
+*.zip
+
+# Local scratch
+preview/
+*.log
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Node (the project itself has no dependencies; this is only for tooling)
+node_modules/
