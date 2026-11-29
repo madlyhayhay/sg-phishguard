@@ -18,7 +18,12 @@
     "asiaone.com",
     "yahoo.com",
     "microsoft.com",
-    "apple.com"
+    "apple.com",
+    "apkpure.com",
+    "apkmirror.com",
+    "f-droid.org",
+    "samsung.com",
+    "huawei.com"
   ],
   "affixes": [
     "sg",
@@ -439,7 +444,9 @@
         "shopeemobile.com",
         "shopeepay.com.br",
         "shopeepay.sg",
-        "shopeepay.co.id"
+        "shopeepay.co.id",
+        "shopeepay.vn",
+        "shopeepay.ph"
       ]
     },
     {
@@ -556,52 +563,229 @@
         "express.dhl",
         "dhl.de"
       ]
+    },
+    {
+      "id": "trustbank",
+      "name": "Trust Bank",
+      "keywords": [
+        "trustbank"
+      ],
+      "_note": "Keyword is \"trustbank\", never bare \"trust\": that word appears in too many real domains.",
+      "domains": [
+        "trustbank.sg"
+      ]
+    },
+    {
+      "id": "gxs",
+      "name": "GXS Bank",
+      "keywords": [
+        "gxsbank"
+      ],
+      "weakKeywords": [
+        "gxs"
+      ],
+      "domains": [
+        "gxs.com.sg"
+      ]
+    },
+    {
+      "id": "maribank",
+      "name": "MariBank",
+      "keywords": [
+        "maribank"
+      ],
+      "domains": [
+        "maribank.sg",
+        "maribank.com.sg"
+      ]
+    },
+    {
+      "id": "lifesg",
+      "name": "LifeSG",
+      "gov": true,
+      "keywords": [
+        "lifesg"
+      ],
+      "domains": [
+        "life.gov.sg"
+      ]
+    },
+    {
+      "id": "healthhub",
+      "name": "HealthHub",
+      "gov": true,
+      "keywords": [
+        "healthhub"
+      ],
+      "domains": [
+        "healthhub.sg"
+      ]
+    },
+    {
+      "id": "skillsfuture",
+      "name": "SkillsFuture",
+      "gov": true,
+      "keywords": [
+        "skillsfuture",
+        "myskillsfuture"
+      ],
+      "domains": [
+        "skillsfuture.gov.sg",
+        "myskillsfuture.gov.sg"
+      ]
+    },
+    {
+      "id": "cdcvouchers",
+      "name": "CDC Vouchers",
+      "gov": true,
+      "keywords": [
+        "cdcvoucher",
+        "cdcvouchers"
+      ],
+      "_note": "Bare \"cdc\" is not a keyword: it collides with the US health agency and much else.",
+      "domains": [
+        "vouchers.gov.sg"
+      ]
+    },
+    {
+      "id": "scamshield",
+      "name": "ScamShield",
+      "gov": true,
+      "keywords": [
+        "scamshield"
+      ],
+      "domains": [
+        "scamshield.gov.sg"
+      ]
+    },
+    {
+      "id": "spf",
+      "name": "the Singapore Police Force",
+      "gov": true,
+      "keywords": [
+        "singaporepolice"
+      ],
+      "weakKeywords": [
+        "police"
+      ],
+      "domains": [
+        "police.gov.sg"
+      ]
+    },
+    {
+      "id": "simplygo",
+      "name": "SimplyGo",
+      "keywords": [
+        "simplygo"
+      ],
+      "domains": [
+        "simplygo.com.sg"
+      ]
+    },
+    {
+      "id": "sia",
+      "name": "Singapore Airlines",
+      "keywords": [
+        "singaporeair",
+        "singaporeairlines"
+      ],
+      "_note": "Bare \"sia\" is unusable as a keyword: it occurs inside ordinary words.",
+      "domains": [
+        "singaporeair.com"
+      ]
+    },
+    {
+      "id": "scoot",
+      "name": "Scoot",
+      "keywords": [
+        "flyscoot"
+      ],
+      "weakKeywords": [
+        "scoot"
+      ],
+      "domains": [
+        "flyscoot.com"
+      ]
+    },
+    {
+      "id": "klook",
+      "name": "Klook",
+      "keywords": [
+        "klook"
+      ],
+      "domains": [
+        "klook.com"
+      ]
+    },
+    {
+      "id": "qoo10",
+      "name": "Qoo10",
+      "keywords": [
+        "qoo10"
+      ],
+      "domains": [
+        "qoo10.sg",
+        "qoo10.jp",
+        "image-qoo10.jp"
+      ]
     }
   ],
   "_infra_note": "Cloud storage, CDN and analytics providers. A brand name in a subdomain of one of these (lazada.obs.myhuaweicloud.com) is normally the brand's own asset storage, so it warns instead of blocking -- unless the host also carries a scam word, which keeps the full block for cloud-hosted phishing.",
   "infra": [
-    "myhuaweicloud.com",
-    "baishan-cloud.net",
-    "alibabadns.com",
-    "alibaba.com",
-    "aliyuncs.com",
-    "omtrdc.net",
-    "googleapis.com",
-    "gstatic.com",
     "adobe.io",
-    "akamaized.net",
     "akamai.net",
     "akamaiedge.net",
+    "akamaized.net",
+    "alibaba.com",
+    "alibabadns.com",
+    "aliyuncs.com",
+    "azionedge.com",
+    "azureedge.net",
+    "b-cdn.net",
+    "baishan-cloud.net",
+    "bgslb.com",
+    "bytefcdn.com",
+    "cachefly.net",
+    "cdn-apple.com",
+    "cdn77.org",
+    "cdninstagram.com",
+    "chinanetcenter.com",
+    "cloudflare.net",
+    "cloudfront.net",
+    "dnsv1.com",
     "edgekey.net",
     "edgesuite.net",
-    "cloudfront.net",
+    "fastecn.com",
     "fastly.net",
     "fastlylb.net",
-    "azureedge.net",
+    "googleapis.com",
+    "gslb.taobao.com",
+    "gstatic.com",
+    "hikops.com",
+    "hwcdn.net",
+    "ibyteimg.com",
+    "ksyuncdn.com",
+    "llnwd.net",
+    "lxdns.com",
+    "myhuaweicloud.com",
+    "omtrdc.net",
+    "online-metrix.net",
+    "pstatp.com",
+    "qbox.me",
+    "qiniucdn.com",
+    "sc.omtrdc.net",
+    "tbcache.com",
+    "tiktokcdn.com",
     "trafficmanager.net",
     "whecloud.com",
-    "qiniucdn.com",
-    "qbox.me",
-    "wscloudcdn.com",
-    "cdn77.org",
-    "b-cdn.net",
-    "llnwd.net",
-    "cachefly.net",
-    "cdninstagram.com",
-    "sc.omtrdc.net",
-    "hwcdn.net",
-    "ksyuncdn.com",
-    "lxdns.com",
-    "chinanetcenter.com",
-    "tiktokcdn.com",
-    "azionedge.com",
-    "bytefcdn.com",
-    "ibyteimg.com",
-    "pstatp.com",
-    "cdn-apple.com",
-    "gslb.taobao.com",
     "wscdns.com",
-    "dnsv1.com",
-    "tbcache.com"
+    "wscloudcdn.com"
+  ],
+  "_removed_brands": "amazon: the keyword matches amazonaws.com and the rest of Amazon own infrastructure, where anyone can host content. tools/fp-audit.js measured 2,474 false blocks on real domains, so the brand was dropped. Amazon is also not a Singapore-specific target. Re-add only with a way to tell amazon.sg from amazonaws.com.",
+  "_brandExempt_note": "Registrable domains that contain a brand word honestly. Brand matching is skipped for these and nothing else is changed. Each was found by tools/fp-audit.js against real-world domains; re-run it before adding more.",
+  "brandExempt": [
+    "tranche.finance",
+    "vietcombank.com.vn",
+    "shopre.me"
   ]
 }

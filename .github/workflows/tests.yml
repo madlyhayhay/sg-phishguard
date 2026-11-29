@@ -1,0 +1,46 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # The project has no dependencies, so there is nothing to install.
+      - name: Scoring engine
+        run: node tests/run-tests.js
+
+      - name: Service worker
+        run: node tests/smoke-worker.js
+
+      - name: Content script
+        run: node tests/smoke-content.js
+
+      # Loads the extension into the Chrome that ships on the runner. The suite skips itself
+      # if no Chrome is present, so this step cannot fail for the wrong reason.
+      - name: Real browser
+        run: node tests/browser-test.js
+
+      - name: Data files are valid and fully translated
+        run: |
+          node -e "
+            const fs = require('fs');
+            for (const f of ['manifest.json','data/brands.json','data/rules.json','data/never-block.json','data/sg-blocklist.json','data/dnr-rules.json']) JSON.parse(fs.readFileSync(f,'utf8'));
+            const en = JSON.parse(fs.readFileSync('i18n/en.json','utf8'));
+            for (const l of ['zh','ms']) {
+              const d = JSON.parse(fs.readFileSync('i18n/'+l+'.json','utf8'));
+              const missing = Object.keys(en).filter(k => !d[k]);
+              if (missing.length) { console.error(l + ' is missing: ' + missing.join(', ')); process.exit(1); }
+            }
+            console.log('data files valid, translations complete');
+          "

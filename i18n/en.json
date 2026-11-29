@@ -151,5 +151,7 @@
   "rule.feed_phishdb": "This website is on a public list of around 390,000 known phishing sites.",
   "opt.statBlockedLabel": "scam pages blocked",
   "opt.statWarnedLabel": "warnings shown",
-  "opt.lookupsExtra": "Optional lookups (off by default)"
+  "opt.lookupsExtra": "Optional lookups (off by default)",
+  "rule.apk_download": "This link downloads an Android app file (.apk) from outside the Play Store. Scammers use these to take over your phone and empty your bank account.",
+  "practice.messageNote": "The messages are shown exactly as they arrive, in English. The explanations are in your chosen language."
 }

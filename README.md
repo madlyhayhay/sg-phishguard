@@ -1,5 +1,7 @@
 # SG PhishGuard
 
+[![tests](https://github.com/madlyhayhay/sg-phishguard/actions/workflows/tests.yml/badge.svg)](https://github.com/madlyhayhay/sg-phishguard/actions/workflows/tests.yml)
+
 A Chrome (Manifest V3) extension that **stops you before you enter a suspicious website**. It is built for everyday Singapore users and focuses on scams common here: fake DBS/POSB/OCBC/UOB pages, SingPass and CorpPass phishing, IRAS and CPF "refunds", SingPost and Ninja Van parcel messages, ERP/LTA fines, Carousell payment links, fake jobs, crypto "guaranteed returns" and more.
 
 Defensive use only. Plain JavaScript, HTML and CSS. No build step, no dependencies, no remote code, no analytics.
@@ -60,13 +62,29 @@ Latest run: 99/99 corpus cases correct, 0 false positives on the 54 legitimate U
 ```bash
 node tests/smoke-worker.js
 node tests/smoke-content.js
+node tests/browser-test.js
 ```
 
 The first loads the service worker against stubbed Chrome APIs and checks its wiring: scoring, translation, the allowlist, the redirect to the warning page, "proceed anyway", the counters, the pasted-message checker, the right-click check, frame verdicts not disturbing page verdicts, and the declarativeNetRequest rules (that the static ruleset matches the blocklist, that a heuristic block teaches Chrome the host, that allow rules land before a bypass navigates, that expired holes are cleaned up, and that another extension's block is not labelled a scam). 25 checks.
 
 The second runs the content script against a hand-built minimal DOM and checks the frame behaviour: that a page scores itself and shows the banner, that a frame with no login form sends no messages at all, that a frame asking for a password scores itself and covers the form, and that held-back keystrokes are always released -- including when the service worker never answers, since a guard that could lock someone out of a real login form would be worse than the problem it solves. 9 checks.
 
-Neither needs a browser or any dependency.
+The third is the one that settles arguments: it loads the extension into the Chrome on your machine
+and checks what no stub can fake -- that Chrome accepts the packed static ruleset, that a host on the
+bundled list genuinely never loads, and that the popup, settings, warning and practice pages render
+without throwing. 13 checks.
+
+It needs no network (a blocked request fails before DNS, and the test page is served from localhost)
+and no dependencies. Two details worth knowing if you touch it:
+
+- From Chrome 137, branded Chrome builds ignore `--load-extension`. The supported replacement is the
+  DevTools command `Extensions.loadUnpacked`, which only exists when Chrome is started with
+  `--remote-debugging-pipe`. So the suite speaks the protocol over file descriptors 3 and 4 rather
+  than a websocket port.
+- `BROWSER_TEST_HEADFUL=1 node tests/browser-test.js` runs it visibly, which is the fastest way to
+  see why something failed. Set `CHROME` to use a different build.
+
+None of the three needs a dependency, and the suite skips itself if no Chrome is installed.
 
 ```bash
 node tools/fp-audit.js path/to/top-1m.csv 150000
@@ -131,6 +149,7 @@ Edit `data/brands.json` and append to `brands`:
 - `domains`: official domains. The first one is shown to the user. Subdomains are covered automatically.
 - `gov: true`: also explain that Singapore government sites end in `.gov.sg`.
 - `benign`: ordinary words that look like a typo of the brand (`carousel` for Carousell, `compass` for CorpPass).
+- `brandExempt` (top level, not per brand): registrable domains that contain a brand word honestly. Vietcombank calls its own app "digibank"; tranche.finance has a "dbs" subdomain. Listing a domain there turns brand matching off for it and changes nothing else.
 - `requires`: a second word the host must also contain before any match counts. `govsg` uses `["sg", "singapore"]`, so `gov` on its own cannot flag another country's government site (`gov.teams.microsoft.us`).
 
 Two top-level lists in the same file matter here. `reputable` holds sites where path-based rules are skipped (search engines, news). `infra` holds cloud storage, CDN and analytics providers, and is what turns a brand-in-subdomain block into a warning.
@@ -190,6 +209,15 @@ Each one asks Chrome for permission when you switch it on.
 
 - **Expand short links**: sends a `HEAD` request to the short-link service and follows redirects. That service learns the link was checked.
 - **Google Safe Browsing**: marked hook in `service-worker.js` (`OPTIONAL HOOK`). You supply your own API key. When on, the checked URL is sent to Google.
+
+## Continuous checks
+
+`.github/workflows/tests.yml` runs all four suites on every push, including the real-browser one
+against the Chrome on the runner, and fails if a translation key is missing from Chinese or Malay.
+
+`.github/workflows/refresh-blocklist.yml` rebuilds the bundled Singapore list from the public feeds
+every Monday and commits it only if it changed, so the snapshot in the repository does not rot. It
+re-runs the scoring tests before committing.
 
 ## How it looks
 

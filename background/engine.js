@@ -420,7 +420,11 @@
     }
 
     // --- brand impersonation ---
-    if (!ipHost) {
+    // Some real businesses contain one of our brand words honestly: Vietcombank calls its app
+    // "digibank", tranche.finance has a "dbs" subdomain. Listing the registrable domain in
+    // brands.json "brandExempt" turns brand matching off for it, and nothing else.
+    const brandExempt = (data.brandExempt || []).some((d) => hostMatches(host, d));
+    if (!ipHost && !brandExempt) {
       const matches = hostBrandMatches(ctx, data, affixes, scamAffixes)
         .sort((a, b) => KIND_RANK[b.kind] - KIND_RANK[a.kind]);
       const ruleFor = { domain: 'brand_in_domain', subdomain: 'brand_in_subdomain', digit: 'digit_swap', homoglyph: 'homoglyph_brand', typo: 'typosquat', otherTld: 'brand_other_tld', cdnSub: 'brand_on_cdn' };
@@ -438,7 +442,7 @@
         add('gov_lookalike', { brand: g.name });
       }
     }
-    if (!bestBrand && !reputable) {
+    if (!bestBrand && !reputable && !brandExempt) {
       const pb = pathBrandMatch(ctx, data);
       if (pb) { add('brand_in_path', { brand: pb.name, official: pb.domains[0] }); bestBrand = pb; }
     }

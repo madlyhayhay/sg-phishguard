@@ -353,6 +353,16 @@
       ]
     },
     {
+      "id": "apk_download",
+      "type": "regex",
+      "target": "url",
+      "weight": 40,
+      "pathBased": true,
+      "flags": "i",
+      "pattern": "\\.apk(?![a-z0-9])",
+      "reason": "This link downloads an Android app file (.apk) from outside the Play Store. Scammers use these to take over your phone and empty your bank account."
+    },
+    {
       "id": "urgent_words",
       "type": "regex",
       "target": "url",

@@ -151,5 +151,7 @@
   "rule.feed_phishdb": "此网站在约 39 万个已知钓鱼网站的公开名单上。",
   "opt.statBlockedLabel": "个骗局页面已拦截",
   "opt.statWarnedLabel": "次警告已显示",
-  "opt.lookupsExtra": "可选查询（默认关闭）"
+  "opt.lookupsExtra": "可选查询（默认关闭）",
+  "rule.apk_download": "此链接会从 Play 商店以外下载安卓应用文件（.apk）。骗子利用这种文件控制您的手机并盗空银行账户。",
+  "practice.messageNote": "信息按实际收到的英文原文显示，说明则使用您选择的语言。"
 }

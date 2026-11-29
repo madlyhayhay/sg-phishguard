@@ -214,9 +214,28 @@
         el('h2', { textContent: t('form.title') }),
         el('p', { textContent: inFrame ? t('form.frameBody', { host: result.host }) : t('form.body') }), reasons,
         el('div', { className: 'row' }, leave, stay)));
+    // Keep focus inside the dialog. It is a warning about the page underneath, so tabbing back into
+    // that page -- and into the very field we are warning about -- is exactly what must not happen.
+    const focusables = [leave, stay];
+    const previouslyFocused = document.activeElement;
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
+      if (e.key !== 'Tab') return;
+      e.preventDefault();
+      const here = focusables.indexOf(shadow && shadow.activeElement);
+      const step = e.shiftKey ? -1 : 1;
+      const next = (here < 0 ? 0 : here + step + focusables.length) % focusables.length;
+      focusables[next].focus();
+    }
+    function closeModal() {
+      document.removeEventListener('keydown', onKey, true);
+      overlay.remove();
+      // Hand focus back where it was, rather than dropping the user at the top of the page.
+      try { if (previouslyFocused && previouslyFocused.focus) previouslyFocused.focus(); } catch (err) { /* gone */ }
+    }
     leave.addEventListener('click', () => { leavePage(); });
-    stay.addEventListener('click', () => overlay.remove());
-    overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') overlay.remove(); });
+    stay.addEventListener('click', closeModal);
+    document.addEventListener('keydown', onKey, true);
     layer().append(overlay);
     leave.focus();
   }

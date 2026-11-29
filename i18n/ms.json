@@ -151,5 +151,7 @@
   "rule.feed_phishdb": "Laman web ini ada dalam senarai awam kira-kira 390,000 laman pancingan data yang diketahui.",
   "opt.statBlockedLabel": "halaman penipuan disekat",
   "opt.statWarnedLabel": "amaran dipaparkan",
-  "opt.lookupsExtra": "Carian pilihan (dimatikan secara lalai)"
+  "opt.lookupsExtra": "Carian pilihan (dimatikan secara lalai)",
+  "rule.apk_download": "Pautan ini memuat turun fail aplikasi Android (.apk) dari luar Play Store. Penipu menggunakannya untuk mengawal telefon anda dan mengosongkan akaun bank anda.",
+  "practice.messageNote": "Mesej dipaparkan tepat seperti ia tiba, dalam bahasa Inggeris. Penjelasannya dalam bahasa pilihan anda."
 }

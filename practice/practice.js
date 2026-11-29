@@ -52,7 +52,9 @@
         const h = document.createElement('h3');
         h.textContent = dict['practice.flags'];
         const ul = document.createElement('ul');
-        s.lessons.forEach((l) => { const li = document.createElement('li'); li.textContent = l; ul.append(li); });
+        // The explanations are translated; the message itself stays as it arrived.
+        const lessons = s['lessons_' + settings.language] || s.lessons;
+        lessons.forEach((l) => { const li = document.createElement('li'); li.textContent = l; ul.append(li); });
         answer.append(h, ul);
         const full = /^[a-z][a-z0-9+.-]*:/i.test(s.url) ? s.url : 'https://' + s.url;
         const reply = await chrome.runtime.sendMessage({ type: 'analyze', url: full });
