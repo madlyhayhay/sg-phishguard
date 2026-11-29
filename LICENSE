@@ -19,15 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-The blocklists this project downloads and redistributes in part come from
-public sources with their own terms:
-
-  Phishing.Database   https://github.com/Phishing-Database/Phishing.Database
-  OpenPhish (community feed)   https://openphish.com/
-  Phishing Army       https://phishing.army/
-
-data/sg-blocklist.json is derived from those feeds, filtered down to hosts
-that imitate the brands listed in data/brands.json.
