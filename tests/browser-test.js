@@ -230,11 +230,13 @@ const check = async (name, fn) => {
       });
       const s = await cdp.attach(targetId);
       await cdp.send('Runtime.enable', {}, s);
-      const text = await waitFor('warning text', async () => {
+      // The address is written in from the query string straight away, but the reasons and the
+      // real-site advice arrive once the service worker answers. Wait for the slower half.
+      const text = await waitFor('the warning page to be filled in', async () => {
         const t = await cdp.evaluate(s, 'document.body ? document.body.innerText : ""');
-        return t && t.includes('dbs-sg-login.example') ? t : null;
+        return t && t.includes('dbs-sg-login.example') && /DBS/.test(t) ? t : null;
       });
-      if (!/DBS/.test(text)) throw new Error('no real-site advice: ' + text.slice(0, 140));
+      if (!/dbs.com.sg/.test(text)) throw new Error('the real DBS address is missing: ' + text.slice(0, 160));
       await cdp.send('Target.closeTarget', { targetId });
     });
 
