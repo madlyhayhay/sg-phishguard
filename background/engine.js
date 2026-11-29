@@ -428,18 +428,14 @@
       const matches = hostBrandMatches(ctx, data, affixes, scamAffixes)
         .sort((a, b) => KIND_RANK[b.kind] - KIND_RANK[a.kind]);
       const ruleFor = { domain: 'brand_in_domain', subdomain: 'brand_in_subdomain', digit: 'digit_swap', homoglyph: 'homoglyph_brand', typo: 'typosquat', otherTld: 'brand_other_tld', cdnSub: 'brand_on_cdn' };
-      const used = new Set();
-      for (const m of matches) {
-        const id = ruleFor[m.kind];
-        if (!used.has(id)) {
-          used.add(id);
-          add(id, { brand: m.brand.name, official: m.brand.domains[0] });
-        }
-        if (!bestBrand) bestBrand = m.brand;
-      }
-      if (bestBrand && matches.some((m) => m.brand.gov) && !host.endsWith('.gov.sg')) {
-        const g = matches.find((m) => m.brand.gov).brand;
-        add('gov_lookalike', { brand: g.name });
+      // Only the strongest match is reported. A name can resemble two brands at once --
+      // "singpost-redelivery" is SingPost exactly and SingPass by two edits -- and telling someone
+      // their SingPost scam is also pretending to be SingPass helps nobody. One clear accusation.
+      const best = matches[0];
+      if (best) {
+        add(ruleFor[best.kind], { brand: best.brand.name, official: best.brand.domains[0] });
+        bestBrand = best.brand;
+        if (best.brand.gov && !host.endsWith('.gov.sg')) add('gov_lookalike', { brand: best.brand.name });
       }
     }
     if (!bestBrand && !reputable && !brandExempt) {

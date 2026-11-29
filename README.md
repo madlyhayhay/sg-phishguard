@@ -295,13 +295,32 @@ The two demo pages are harmless: no network, no real login, nothing sent anywher
 
 ## Screenshots
 
-Not captured yet. After loading the extension, save images into `docs/screenshots/` and link them here:
+Captured from the extension running in a real Chrome, not mocked up. Re-generate them with
+`node tools/screenshots.js` after changing the interface.
 
-- Full-page warning: `docs/screenshots/warning.png`
-- Yellow banner: `docs/screenshots/banner.png`
-- Toolbar popup: `docs/screenshots/popup.png`
-- Settings: `docs/screenshots/settings.png`
-- Scam practice: `docs/screenshots/practice.png`
+The full-page warning, which is what most people will actually see:
+
+![The warning page](docs/screenshots/warning.png)
+
+The same page in dark mode. The theme is a repaint of the colour tokens, not an inversion:
+
+![The warning page in dark mode](docs/screenshots/warning-dark.png)
+
+The toolbar popup, with the score, the reasons and a way to reach the real site:
+
+<img src="docs/screenshots/popup.png" width="360" alt="The toolbar popup">
+
+The in-page banner, over a page that is asking for a banking PIN:
+
+![The in-page banner](docs/screenshots/banner.png)
+
+Settings:
+
+![The settings page](docs/screenshots/settings.png)
+
+The practice page, with the first answer opened:
+
+![The scam practice page](docs/screenshots/practice.png)
 
 ## Folder layout
 
