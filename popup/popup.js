@@ -16,7 +16,7 @@ async function currentUrl() {
 }
 
 function setGauge(score, level) {
-  const color = level === 'block' ? 'var(--bad)' : level === 'warn' ? 'var(--warn)' : 'var(--ok)';
+  const color = level === 'block' ? 'var(--bad-solid)' : level === 'warn' ? 'var(--warn-solid)' : 'var(--ok-solid)';
   const arc = $('gaugeArc');
   arc.style.stroke = color;
   const LEN = 169.6;   // 2 * pi * r, with r = 27 in popup.html
@@ -82,6 +82,8 @@ function wireChecker(getDict) {
   I18N.apply(dict);
 
   $('host').textContent = res.host || '';
+  // The whole popup takes the verdict's colour (popup.css reads body[data-level]).
+  document.body.dataset.level = res.unsupported ? 'checking' : res.level;
   setGauge(res.score, res.level);
   $('gaugeLabel').textContent = dict['popup.score'] + ': ' + res.score;
 

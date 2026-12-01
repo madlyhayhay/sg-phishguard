@@ -8,6 +8,8 @@
   SAMPLES.forEach((s, i) => {
     const card = document.createElement('section');
     card.className = 'sample';
+    // Picks the look of the message (practice.css): a chat bubble, a text, or an email.
+    card.dataset.channel = /whatsapp/i.test(s.channel) ? 'whatsapp' : /mail/i.test(s.channel) ? 'email' : 'sms';
 
     const meta = document.createElement('div');
     meta.className = 'meta';
@@ -59,12 +61,25 @@
         const full = /^[a-z][a-z0-9+.-]*:/i.test(s.url) ? s.url : 'https://' + s.url;
         const reply = await chrome.runtime.sendMessage({ type: 'analyze', url: full });
         if (reply && reply.res) {
+          const res = reply.res;
+          const line = document.createElement('div');
+          line.className = 'verdict-line';
           const p = document.createElement('p');
           p.className = 'score';
-          p.textContent = I18N.fmt(dict['practice.score'], { score: reply.res.score });
+          p.textContent = I18N.fmt(dict['practice.score'], { score: res.score });
+          const meter = document.createElement('div');
+          meter.className = 'meter';
+          meter.setAttribute('aria-hidden', 'true');
+          const fill = document.createElement('i');
+          fill.style.setProperty('--meter', res.level === 'block' ? 'var(--bad-solid)' : res.level === 'warn' ? 'var(--warn-solid)' : 'var(--ok-solid)');
+          meter.append(fill);
+          line.append(p, meter);
           const rl = document.createElement('ul');
-          reply.res.reasons.slice(0, 4).forEach((r) => { const li = document.createElement('li'); li.textContent = r.text; rl.append(li); });
-          answer.append(p, rl);
+          rl.className = 'engine';
+          res.reasons.slice(0, 4).forEach((r) => { const li = document.createElement('li'); li.textContent = r.text; rl.append(li); });
+          answer.append(line, rl);
+          // Let the empty bar paint first, so it fills in rather than appearing full.
+          requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = res.score + '%'; }));
         }
       }
     });

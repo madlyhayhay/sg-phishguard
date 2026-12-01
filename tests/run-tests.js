@@ -112,6 +112,66 @@ check('scoreText flags SG scam wording', () => {
   assert.ok(PG.scoreText('See you at lunch tomorrow!', rules).score === 0);
 });
 
+// ---------- page content: what a login/checkout page shows ----------
+const checkout = { title: 'Checkout | Kopi Beans SG', text: 'Pay with PayNow, DBS PayLah! or card. Card number CVV Expiry', hasPayment: true };
+check('a shop checkout that lists PayNow next to a card form is not flagged', () => {
+  const r = run('https://kopibeans.example/checkout', { page: checkout });
+  assert.ok(r.score < 40, 'scored ' + r.score + ': ' + r.reasons.map((x) => x.id).join(','));
+});
+check('"Sign in with Google / Facebook / Apple" buttons do not make a login page look like a fake', () => {
+  const page = { title: 'Log in | Recipe Box', text: 'Sign in with Google  Continue with Facebook  Sign in with Apple  Email  Password', hasLogin: true };
+  const r = run('https://recipebox.example/login', { page });
+  assert.ok(r.score < 40, 'scored ' + r.score + ': ' + r.reasons.map((x) => x.id).join(','));
+  assert.ok(!r.reasons.some((x) => x.id === 'brand_in_page'));
+});
+check('a password page titled as a brand, on someone else\'s site, warns by itself', () => {
+  const page = { title: 'Sign in to your Microsoft account', text: 'Email, phone, or Skype. Password', hasLogin: true };
+  const r = run('https://docs-portal-share.example/auth', { page });
+  assert.ok(r.level !== 'ok' && r.reasons.some((x) => x.id === 'brand_in_page'), 'scored ' + r.score);
+});
+check('a bank name right beside login wording in the body counts', () => {
+  const page = { title: 'Welcome', text: 'Log in to DBS iBanking with your user ID and PIN', hasLogin: true };
+  assert.ok(run('https://secure-portal.example/', { page }).reasons.some((x) => x.id === 'brand_in_page'));
+});
+check('the real Microsoft and Google login pages are never flagged', () => {
+  const ms = { title: 'Sign in to your Microsoft account', text: 'Password', hasLogin: true };
+  assert.strictEqual(run('https://login.live.com/login.srf', { page: ms }).score, 0);
+  assert.strictEqual(run('https://login.microsoftonline.com/common/oauth2', { page: ms }).score, 0);
+  assert.strictEqual(run('https://accounts.google.com/signin', { page: { title: 'Sign in - Google Accounts', hasLogin: true } }).score, 0);
+});
+check('a password form that posts to another website is noted', () => {
+  const page = { title: 'Login', hasLogin: true, formActions: ['collector.example.net'] };
+  assert.ok(run('https://pretty-login.example/', { page }).reasons.some((x) => x.id === 'form_offsite'));
+  const same = { title: 'Login', hasLogin: true, formActions: ['auth.pretty-login.example'] };
+  assert.ok(!run('https://pretty-login.example/', { page: same }).reasons.some((x) => x.id === 'form_offsite'));
+});
+check('a password page on a free website builder is noted, and adds up', () => {
+  const page = { title: 'Verify', text: 'Enter your password', hasLogin: true };
+  const r = run('https://secure-check-h29w.vercel.app/', { page });
+  assert.ok(r.reasons.some((x) => x.id === 'login_on_free_host'));
+  assert.ok(r.level !== 'ok', 'scored ' + r.score);
+});
+
+// ---------- global brands: a name alone is not an accusation ----------
+check('global brand names in honest third-party domains are left alone', () => {
+  for (const h of ['star-telegram.com', 'whats-on-netflix.com', 'python-telegram-bot.org', 'telegram.com',
+    'instagram-engineering.com', 'paypal-corp.com', 'facebookblueprint.com', 'robloxden.com', 'netflix.shop',
+    'microsoft-falcon.net', 'applied.com', 'signpost.com', 'paypay-bank.co.jp', 'forticloud.online']) {
+    const r = run('https://' + h + '/');
+    assert.ok(r.level !== 'block', h + ' blocked: ' + r.reasons.map((x) => x.id).join(','));
+  }
+});
+check('an ambiguous brand mention is a warning, not a block', () => {
+  // Real sites the old engine blocked. A short acronym beside an unknown word (Dragon Ball Super)
+  // or a bare weak word with only a cheap TLD against it stays worth a second look, no more.
+  for (const h of ['www.dbs-cardgame.com', 'mom.life', 'uob-bh.com', 'hdb-egy.com', 'cpf.co.th']) {
+    assert.strictEqual(run('https://' + h + '/').level, 'warn', h);
+  }
+});
+check('a global brand name on another country\'s domain is a warning, not a block', () => {
+  for (const h of ['roblox.com.bo', 'facebook.de', 'paypal.it']) assert.strictEqual(run('https://' + h + '/').level, 'warn', h);
+});
+
 check('brand assets on a CDN warn instead of blocking', () => {
   const r = run('https://lazada.obs.myhuaweicloud.com/img.png');
   assert.strictEqual(r.level, 'warn');
@@ -182,7 +242,31 @@ const SAFE = [
   'https://www.citibankonline.com/',      // Citi's real online banking domain
   'https://shopee.io/',                   // Shopee infrastructure
   'https://shopeemobile.com/',
-  'https://mydhl.express.dhl/'
+  'https://mydhl.express.dhl/',
+  // Regression cases found by tools/fp-audit.js against the Tranco top 1M (December 2026). The old
+  // engine blocked every one of these outright.
+  'https://www.maybank.com.my/',          // read as a typo of MariBank
+  'https://www.maybank.co.id/',
+  'https://www.medibank.com.au/',         // two letters from MariBank
+  'https://www.citicbank.com/',           // China CITIC Bank, one letter from Citibank
+  'https://www.citilink.co.id/',          // an airline, two letters from Citibank
+  'https://www.sunpass.com/',             // a toll road, two letters from SingPass
+  'https://connpass.com/',                // two letters from CorpPass
+  'https://www.playnow.com/',             // one letter from PayNow
+  'https://www.statshub.com/',            // two letters from starhub.com
+  'https://starshield.com/',              // two letters from ScamShield
+  'https://www.police.gov.hk/',           // "police" under another country's government suffix
+  'https://www.uob.edu.bh/',              // University of Bahrain
+  'https://www.carousel-learning.com/',   // "carousel" + "learning" joined into "carousell"
+  'https://www.dhl24.com.pl/',            // DHL Poland, which was on the bundled blocklist
+  'https://www.dhlparcel.nl/',
+  'https://shope.ee/abc',                 // Shopee's own short links
+  'https://shopeefood.vn/',
+  'https://shopeepay.com.my/',
+  'https://www.dhi-roma.it/',             // "dhi" read as DHL through an l/i swap
+  'https://armyinform.com.ua/',           // contains "myinfo"
+  'https://xn--line-jb1gh65fv8fqx3b2p7b.com/', // Latin beside Japanese, not a lookalike
+  'https://www.securetrustbank.com/'
 ];
 const SCAM = [
   ['http://dbs-sg-login.com/verify', 'block'],
@@ -235,6 +319,20 @@ SCAM.push(
 );
 const idnHost = new URL('https://ѕingpass.com/login').href;
 SCAM.push([idnHost, 'block']);
+// Global-brand phishing, shaped like entries in the public OpenPhish feed (December 2026).
+SCAM.push(
+  ['https://www.instagramlogin99.blogspot.com/', 'block'],     // brand + login on free hosting
+  ['https://v0-rebrand-to-coinbase.vercel.app/', 'block'],
+  ['https://loggin-en-kucoin.pages.dev/', 'block'],
+  ['https://trezo-bridgg.pages.dev/', 'block'],                 // misspelt on free hosting
+  ['https://lnstagram-help.com/', 'block'],                     // l for i, plus a scam word
+  ['https://microsoft-update.com/', 'block'],
+  ['https://paypal.com.account-check.net/signin', 'block'],     // brand.com in front of the real domain
+  ['https://roblox.com.sy/users/2268385062/profile', 'warn'],   // bare brand on a foreign ccTLD
+  ['https://facebok.com/', 'warn'],                             // misspelling, no other signal
+  ['https://healthyhockeymom.com/wp-includes/js/e-file.html', 'warn'], // page planted in a hacked site
+  ['http://whistlingtree3.com/.well-known/acme-challenge/VR/Login.html', 'warn']
+);
 
 console.log('\nURL corpus (medium sensitivity: warn >= 40, block >= 70)');
 let TP = 0, FP = 0, TN = 0, FN = 0, blockOK = 0, blockTotal = 0;

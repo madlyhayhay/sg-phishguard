@@ -7,32 +7,51 @@
   <link rel="stylesheet" href="../shared/ui.css">
   <link rel="stylesheet" href="popup.css">
 </head>
-<body>
+<body data-level="checking">
   <main id="app" aria-live="polite">
-    <header class="head">
-      <svg id="gauge" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="gaugeLabel">
-        <title id="gaugeLabel">Risk score</title>
-        <circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="5" opacity=".14"></circle>
-        <circle id="gaugeArc" cx="32" cy="32" r="27" fill="none" stroke="var(--ok)" stroke-width="5"
-                stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6"
-                transform="rotate(-90 32 32)"></circle>
-        <text id="gaugeNum" x="32" y="38" text-anchor="middle" font-size="19" font-weight="650"
-              fill="currentColor" style="font-variant-numeric:tabular-nums">-</text>
-      </svg>
-      <div>
+    <header class="topbar">
+      <span class="brandmark">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <defs><linearGradient id="pgShield" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3a6bff"/><stop offset="1" stop-color="#1f45c4"/></linearGradient></defs>
+          <path d="M16 2.5 4.5 7v8.4c0 7 4.9 12.4 11.5 14.4 6.6-2 11.5-7.4 11.5-14.4V7L16 2.5Z" fill="url(#pgShield)"/>
+          <path d="m10.6 16.3 3.8 3.8 7.2-7.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span><b>SG</b> PhishGuard</span>
+      </span>
+      <span class="local-tag" title="Checked on this device">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+        <span>On-device</span>
+      </span>
+    </header>
+
+    <section class="verdict" id="verdict">
+      <div class="gauge-wrap">
+        <svg id="gauge" width="76" height="76" viewBox="0 0 64 64" role="img" aria-labelledby="gaugeLabel">
+          <title id="gaugeLabel">Risk score</title>
+          <circle class="gauge-track" cx="32" cy="32" r="27" fill="none" stroke-width="6"></circle>
+          <circle id="gaugeArc" cx="32" cy="32" r="27" fill="none" stroke="var(--ok-solid)" stroke-width="6"
+                  stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6"
+                  transform="rotate(-90 32 32)"></circle>
+          <text id="gaugeNum" x="32" y="37.5" text-anchor="middle" font-size="17" font-weight="750"
+                fill="currentColor" style="font-variant-numeric:tabular-nums">-</text>
+        </svg>
+        <span class="gauge-cap" aria-hidden="true">/100</span>
+      </div>
+      <div class="verdict-text">
         <div id="status" class="pill ok" data-i18n="popup.checking">Checking...</div>
         <div id="host" class="host"></div>
       </div>
-    </header>
+    </section>
 
-    <p id="note" class="muted small" hidden></p>
+    <p id="note" class="note" hidden></p>
 
-    <section id="reasonsBox" hidden>
-      <h2 data-i18n="popup.why">Why we are worried</h2>
+    <section id="reasonsBox" class="block-section" hidden>
+      <h2 class="eyebrow" data-i18n="popup.why">Why we are worried</h2>
       <ul id="reasons" class="reasons"></ul>
     </section>
 
-    <div id="brandBox" hidden>
+    <div id="brandBox" class="block-section" hidden>
       <button id="openReal" class="primary" type="button"></button>
     </div>
 
@@ -45,16 +64,29 @@
     </div>
 
     <details class="checker">
-      <summary data-i18n="check.title">Got a suspicious message?</summary>
-      <p data-i18n="check.hint"></p>
-      <textarea id="msg" rows="4" aria-label="Message" spellcheck="false"></textarea>
-      <button id="checkMsg" type="button" data-i18n="check.btn">Check message</button>
-      <div id="checkOut" aria-live="polite"></div>
+      <summary>
+        <span class="checker-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.2-4.6A8.5 8.5 0 1 1 21 12Z"/><path d="M12 8.5v3.5"/><path d="M12 15.2h.01"/></svg>
+        </span>
+        <span data-i18n="check.title">Got a suspicious message?</span>
+      </summary>
+      <div class="checker-body">
+        <p data-i18n="check.hint"></p>
+        <textarea id="msg" rows="4" aria-label="Message" spellcheck="false"></textarea>
+        <button id="checkMsg" type="button" class="primary" data-i18n="check.btn">Check message</button>
+        <div id="checkOut" aria-live="polite"></div>
+      </div>
     </details>
 
     <footer class="foot">
-      <button id="settings" type="button" class="link" data-i18n="popup.settings">Settings</button>
-      <button id="practice" type="button" class="link" data-i18n="popup.practice">Scam practice</button>
+      <button id="practice" type="button" class="foot-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5Z"/><path d="M13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13Z"/></svg>
+        <span data-i18n="popup.practice">Scam practice</span>
+      </button>
+      <button id="settings" type="button" class="foot-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        <span data-i18n="popup.settings">Settings</span>
+      </button>
     </footer>
   </main>
   <script src="../shared/settings.js"></script>

@@ -140,25 +140,63 @@
   }
 
   // ---------- brand matching ----------
-  function tokenMatches(token, kw, affixes) {
+  // How strongly a keyword sits in a label, strongest first:
+  //   'exact' - a whole hyphen-separated token is the keyword, or the keyword with known affixes
+  //             around it, and every other token is a known affix too (dbs, dbsbank, dbs-sg-login)
+  //   'mixed' - as above, but beside a word we don't know (dbs-cardgame, uob-bh, hdb-egy). The
+  //             brand may be someone else's acronym, so this needs a scam signal to block.
+  //   'edge'  - a long keyword starts or ends a token next to something we don't know
+  //             (shopeefood, healthhublevitr). Brands name their own products this way.
+  //   'inner' - a long keyword sits inside a token with letters on both sides (armyinform
+  //             contains "myinfo"). Almost always a coincidence unless something else is wrong.
+  const STRENGTH = { exact: 4, mixed: 3, edge: 2, inner: 1 };
+  function better(a, b) { return !a ? b : !b ? a : STRENGTH[a] >= STRENGTH[b] ? a : b; }
+
+  function tokenMatch(token, kw, affixes) {
+    let best = null;
     for (const cand of new Set([token, stripDigits(token)])) {
       if (!cand) continue;
-      if (cand === kw) return true;
-      if (kw.length >= 6 && cand.includes(kw)) return true;
-      if (cand.startsWith(kw) && affixes.has(cand.slice(kw.length))) return true;
-      if (cand.endsWith(kw) && affixes.has(cand.slice(0, -kw.length))) return true;
+      if (cand === kw) return 'exact';
+      for (let i = cand.indexOf(kw); i >= 0; i = cand.indexOf(kw, i + 1)) {
+        const left = cand.slice(0, i), right = cand.slice(i + kw.length);
+        if ((!left || affixes.has(left)) && (!right || affixes.has(right))) return 'exact';
+        if (kw.length < 6) continue;
+        best = better(best, !left || !right ? 'edge' : 'inner');
+      }
+    }
+    return best;
+  }
+
+  // A keyword split across hyphens (sing-pass, shop-ee) only counts when it starts and ends on a
+  // hyphen. Joining the whole label would also find "carousell" in carousel-learning.
+  function splitMatch(toks, kw) {
+    for (let s = 0; s < toks.length - 1; s++) {
+      let joined = toks[s];
+      for (let e = s + 1; e < toks.length && joined.length < kw.length; e++) {
+        joined += toks[e];
+        if (joined === kw) return true;
+      }
     }
     return false;
   }
 
   function exactMatch(label, kws, affixes) {
     const toks = label.split('-').filter(Boolean);
-    const compact = label.replace(/-/g, '');
+    // Tokens that are neither a known affix nor just digits ("cardgame" in dbs-cardgame).
+    const foreign = toks.map((t) => { const s = stripDigits(t); return !!s && !affixes.has(s); });
+    let best = null;
     for (const kw of kws) {
-      for (const t of toks) if (tokenMatches(t, kw, affixes)) return true;
-      if (kw.length >= 6 && compact.includes(kw)) return true;
+      toks.forEach((t, i) => {
+        let m = tokenMatch(t, kw, affixes);
+        if (m === 'exact' && foreign.some((f, j) => f && j !== i)) m = 'mixed';
+        best = better(best, m);
+      });
+      if (best === 'exact') return best;
+      // A name split across hyphens is also how ordinary phrases are written (health-hub), so on
+      // its own it is never more than mixed.
+      if (splitMatch(toks, kw)) best = better(best, 'mixed');
     }
-    return false;
+    return best;
   }
 
   function leetVariants(label) {
@@ -177,39 +215,77 @@
     return false;
   }
 
-  function typoMatch(label, brand) {
+  // Two neighbouring letters swapped (maybnak for maybank). Like a doubled letter, this produces a
+  // non-word, so it is a far stronger sign of a squat than a substituted letter, which usually
+  // produces some other real name (shoper, citilink, playnow).
+  function transposed(a, b) {
+    if (a.length !== b.length) return false;
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    return i < a.length - 1 && a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+  }
+
+  // Returns 'strong', 'soft' or null. Measured against 1,000,000 real domains, the old rule (two
+  // edits allowed from 8 letters, any single edit from 5) blocked medibank, citicbank, sunpass,
+  // connpass, playnow, statshub and dozens more. Now:
+  //   - a doubled or swapped letter is a squat at any length;
+  //   - any other single edit counts only for names of 8+ letters, and then only softly (a yellow
+  //     warning) unless the host also carries a scam word, a suspicious TLD or free hosting;
+  //   - two edits count only alongside such a signal.
+  function typoMatch(label, brand, signal) {
+    let res = null;
     for (const t0 of label.split('-')) {
       const t = stripDigits(t0);
       if (!t || (brand.benign || []).includes(t)) continue;
-      for (const kw of brand.keywords) {
-        if (kw.length <= 4) { if (dupChar(t, kw)) return true; continue; }
+      for (const kw of brand.keywords || []) {
+        if (kw.length <= 4) { if (dupChar(t, kw)) return 'strong'; continue; }
         if (t.length < 5 || t === kw) continue;
-        const max = kw.length >= 8 ? 2 : 1;
-        const d = levenshtein(t, kw);
         // The first letter must match. Changing it usually produces an unrelated real word
         // (saynow/paynow, karousell/carousell), while squats keep the opening and add to it.
-        if (d >= 1 && d <= max && t[0] === kw[0] && Math.abs(t.length - kw.length) <= 1) return true;
+        if (t[0] !== kw[0] || Math.abs(t.length - kw.length) > 1) continue;
+        if (dupChar(t, kw) || transposed(t, kw)) return 'strong';
+        const d = levenshtein(t, kw);
+        if (d === 1 && (signal || kw.length >= 8)) { if (signal) return 'strong'; res = 'soft'; }
+        else if (d === 2 && signal && kw.length >= 8) return 'strong';
       }
     }
-    return false;
+    return res;
   }
 
-  const KIND_RANK = { domain: 4, subdomain: 4, digit: 3, homoglyph: 3, typo: 2, cdnSub: 1, otherTld: 1 };
+  const KIND_RANK = { domain: 4, subdomain: 4, digit: 3, homoglyph: 3, typo: 2, soft: 1, cdnSub: 1, otherTld: 1 };
+  const TYPO_KINDS = new Set(['typo', 'soft']);
+
+  // Second-level labels that only a registry can hand out: a bank acronym under gov.bd, edu.bh or
+  // ac.uk is the name of a ministry or a university, not a squat anyone could register.
+  const RESTRICTED_SUFFIX = /^((gov|edu|ac|mil|govt|gob|gouv|go|int)\.[a-z]{2}|gov|edu|mil|int)$/;
 
   function hostBrandMatches(ctx, data, affixes, scamAffixes) {
-    const { parts, tld } = ctx;
+    const { parts } = ctx;
     const subs = parts.sub.filter((l) => l !== 'www');
     const hostLabels = [...subs, parts.name].filter(Boolean);
-    const hasSignal = ctx.suspiciousTld ||
-      hostLabels.some((l) => l.split('-').some((t) => scamAffixes.has(stripDigits(t))));
+    // "paypal.com.account-check.net": a TLD-looking label in front of the real domain is there to
+    // make the address read as the brand's own. Nothing honest is named like that.
+    const tldTrick = subs.some((l) => /^(com|net|org|co|gov|edu)$/.test(l));
+    const wordSignal = tldTrick || hostLabels.some((l) => l.split('-').some((t) => scamAffixes.has(stripDigits(t))));
+    // The signals that can stand behind a brand match, from weakest to strongest:
+    //   hasSignal - a scam word or a suspicious TLD. Lets a weak Singapore brand word count at all
+    //               (sg-gov-refund.vip).
+    //   strong    - a scam word, or free hosting where whoever signed up chose the name. A cheap
+    //               TLD is not enough on its own here: netflix.shop is Netflix's real merch store.
+    //   upgrade   - any of the above. Turns a soft lookalike of a Singapore brand into a block.
+    const hasSignal = ctx.suspiciousTld || wordSignal;
+    const strong = wordSignal || ctx.userHosted;
+    const upgrade = hasSignal || ctx.userHosted;
     const onInfra = ctx.onInfra;
     const decoded = parts.labels.map((l) => (l.startsWith('xn--') ? punyDecode(l.slice(4)) : null));
     const results = [];
+    const whole = (m) => m === 'exact' || m === 'mixed';
 
     for (const brand of data.brands) {
       let best = null;
+      const intl = !!brand.intl;
       const consider = (kind, weak) => {
-        if (weak && !hasSignal) return;
+        if (weak && !(intl ? strong : hasSignal)) return;
         if (kind === 'subdomain' && onInfra && !hasSignal) kind = 'cdnSub';
         if (!best || KIND_RANK[kind] > KIND_RANK[best.kind]) best = { brand, kind, weak };
       };
@@ -220,17 +296,73 @@
       const sets = [[brand.keywords || [], false], [brand.weakKeywords || [], true]];
       for (const [kws, weak] of sets) {
         if (!kws.length) continue;
+        // Short names are only read through a look-alike letter (dhi for dhl, lras for iras) when
+        // something else is wrong as well: at three or four letters such swaps are mostly real names.
+        const lookKws = kws.filter((k) => k.length >= 5 || upgrade);
+        // From how the brand word sits in the label to what kind of finding it is (null: none).
+        // Global brands (intl) are named in thousands of honest domains they do not own: fan sites
+        // (whats-on-netflix.com), newspapers (star-telegram.com), software (python-telegram-bot.org),
+        // and the brand's own side projects (paypal-corp.com). So beside other words their name only
+        // counts with a strong signal; a bare name on another ending is at most a yellow warning.
+        const kindFor = (m, where, bare) => {
+          if (!m) return null;
+          if (weak) {
+            if (!whole(m)) return null;                       // a whole word: not "cyberoffice"
+            if (m === 'mixed' && !intl && !wordSignal) return null;
+            return where;                                     // consider() still wants a signal
+          }
+          if (intl) {
+            if (strong) return where;
+            if (ctx.suspiciousTld) return m === 'inner' ? null : 'soft';
+            return bare && where === 'domain' ? where : null;
+          }
+          if (m === 'exact') return where;
+          if (m === 'inner') return strong ? where : null;
+          return upgrade ? where : 'soft';                    // mixed or edge
+        };
+        // A deliberately swapped letter or digit is itself a sign of intent, so a lookalike of a
+        // Singapore brand needs less help than a plain mention.
+        const lookFor = (m, kind) => {
+          if (!m || (weak && (!whole(m) || (intl && !strong)))) return null;
+          if (m === 'inner') return strong ? kind : null;
+          if (intl) return strong ? kind : 'soft';
+          return m === 'edge' && !upgrade ? 'soft' : kind;
+        };
         // allowTypo only on the registered name: a near-miss spelling in a subdomain of someone else's
         // domain is almost always a real service (saservices.dell.com vs SP Services), not a squat.
         const check = (label, where, allowTypo) => {
-          if (exactMatch(label, kws, affixes)) return consider(where, weak);
+          const m = exactMatch(label, kws, affixes);
+          if (m) {
+            // The brand word is plainly there, so the lookalike checks below have nothing to add:
+            // they would only find the same word again through some unrelated letter
+            // (microsoft-falcon read as microsoft-faicon).
+            const bare = kws.includes(label);
+            const kind = kindFor(m, where, bare);
+            if (!kind) return;
+            // A weak word that is the whole name, with nothing but the TLD against it (mom.life),
+            // is as likely a real site as a scam: warn, don't block.
+            if (weak && !wordSignal && where === 'domain' && bare) return consider('soft', weak);
+            return consider(kind, weak);
+          }
           // Digit-for-letter matching is for distinctive names only: on a short generic word it hits
           // unrelated real domains (net52.cc read as "nets").
-          if (!weak && /[0-9$@]/.test(label) && leetVariants(label).some((v) => exactMatch(v, kws.filter((k) => !/\d/.test(k)), affixes))) {
-            return consider('digit', weak);
+          if (!weak && /[0-9$@]/.test(label)) {
+            const kind = lookFor(leetVariants(label).reduce((acc, v) =>
+              better(acc, exactMatch(v, kws.filter((k) => !/\d/.test(k)), affixes)), null), 'digit');
+            if (kind) return consider(kind, weak);
           }
-          if (asciiLookalikes(label).some((v) => exactMatch(v, kws, affixes))) return consider('homoglyph', weak);
-          if (!weak && allowTypo && typoMatch(label, brand)) return consider('typo', weak);
+          if (lookKws.length) {
+            const kind = lookFor(asciiLookalikes(label).reduce((acc, v) => better(acc, exactMatch(v, lookKws, affixes)), null), 'homoglyph');
+            if (kind) return consider(kind, weak);
+          }
+          if (!weak && allowTypo) {
+            // A cheap TLD does not make a misspelling more likely to be a squat (shoper.one), so
+            // only a scam word or free hosting strengthens one.
+            const tm = typoMatch(label, brand, strong);
+            // Global brands buy their own misspellings (facebok.com, neflix.com) and send them to
+            // the real site, so without a scam signal a misspelling of one is a warning only.
+            if (tm) return consider(tm === 'strong' && (!intl || strong) ? 'typo' : 'soft', weak);
+          }
         };
         // On a hosting provider every label left of the provider's own domain is chosen by whoever
         // signed up, so a near-miss spelling there is a squat (citiibank-loggin.ondigitalocean.app).
@@ -245,19 +377,28 @@
       }
       // A bare brand name on a TLD we don't list is ambiguous: big brands own many country domains
       // (shopee.co.th), so warn instead of blocking -- unless the host also carries a scam word or a
-      // suspicious TLD. Government brands are excluded: they only ever use .gov.sg.
-      // Only for country-style suffixes and .com: a bare brand name on something like uob.info is
-      // not a plausible regional site, so that stays a block.
+      // suspicious TLD. Only for country-style suffixes and .com: a bare brand name on something
+      // like uob.info is not a plausible regional site, so that stays a block.
+      //   - Government brands only ever use .gov.sg, so on .com or any Singapore suffix they stay a
+      //     block; on another country's domain (cpf.co.th) the name is far more likely a local
+      //     company that shares the acronym.
+      //   - Global brands also register their name under dozens of other endings just to keep it
+      //     from squatters (roblox.de, facebook.design), so any ending is softened. And their .com
+      //     is listed when they own it, so a bare name on .com that is not listed belongs to someone
+      //     else entirely (telegram.com is a Massachusetts newspaper): no warning at all.
       const sfx = parts.suffix;
       const countryLike = sfx === 'com' || /^[a-z]{2}$/.test(sfx) || /^(com|co|net|org|or|ne|go)\.[a-z]{2}$/.test(sfx);
-      if (best && best.kind === 'domain' && countryLike && !brand.gov && !ctx.suspiciousTld && !hasSignal &&
-          (brand.keywords || []).includes(parts.name)) {
-        best.kind = 'otherTld';
+      const sgSuffix = sfx === 'sg' || /\.sg$/.test(sfx);
+      const softenOk = brand.intl || (countryLike && (!brand.gov || (!sgSuffix && sfx !== 'com')));
+      const bareName = (brand.keywords || []).includes(parts.name);
+      if (best && best.kind === 'domain' && softenOk && !upgrade && bareName) {
+        if (brand.intl && sfx === 'com') best = null;
+        else best.kind = 'otherTld';
       }
       if (best) results.push(best);
     }
 
-    // Whole-domain typosquat against official domains.
+    // Whole-domain typosquat against official domains: one edit across name and suffix together.
     if (parts.name && parts.name.length >= 4) {
       for (const brand of data.brands) {
         if (results.some((r) => r.brand === brand) || (brand.benign || []).includes(parts.name)) continue;
@@ -267,16 +408,19 @@
           // matches plenty of unrelated real domains (citrix.com/citi.com, grok.com/grab.com).
           if (oname.length < 6 || dom === 'gov.sg') continue;
           const reg = parts.registrable;
-          if (reg === dom) continue;
+          if (reg === dom || reg[0] !== dom[0]) continue;
           const d = levenshtein(reg, dom);
-          const maxD = reg.length >= 12 ? 2 : 1;
-          if (d >= 1 && d <= maxD && d / Math.max(reg.length, dom.length) <= 0.17 && reg[0] === dom[0]) {
-            results.push({ brand, kind: 'typo', weak: false });
+          const strongShape = dupChar(reg, dom) || transposed(reg, dom);
+          if (d === 1 || (d === 2 && strong && reg.length >= 12)) {
+            results.push({ brand, kind: (strongShape && !brand.intl) || strong ? 'typo' : 'soft', weak: false });
             break;
           }
         }
       }
     }
+    // A name that is exactly one brand is not also a misspelling of another: maybank.com.my is
+    // Maybank, not a MariBank typosquat, even though the two are two letters apart.
+    if (results.some((r) => !TYPO_KINDS.has(r.kind))) return results.filter((r) => !TYPO_KINDS.has(r.kind));
     return results;
   }
 
@@ -284,6 +428,9 @@
     const toks = new Set(ctx.pathQuery.split(/[^a-z0-9]+/).filter(Boolean));
     const compact = ctx.pathQuery.replace(/[^a-z0-9]/g, '');
     for (const brand of data.brands) {
+      // Shops and apps link to global services all the time (/checkout/paypal, /auth/facebook),
+      // so for those a name in the path says nothing.
+      if (brand.intl) continue;
       for (const kw of brand.keywords || []) {
         if (toks.has(kw) || (kw.length >= 6 && compact.includes(kw))) return brand;
       }
@@ -291,12 +438,26 @@
     return null;
   }
 
+  // Which brand a login or payment page presents itself as. Returns { brand, where } or null.
+  //   'title' - the page title names the brand. Phishing kits copy the real title ("DBS iBanking",
+  //             "Sign in to your Microsoft account"), and an honest third-party page rarely does.
+  //   'body'  - the brand sits right beside login wording ("DBS iBanking", "log in to OCBC").
+  // A bare mention in the body is not enough: a shop's checkout lists "PayNow" among its payment
+  // methods, and half the login pages on the web have a "Sign in with Google" button. Brands marked
+  // "sso" are judged on the title alone for that reason.
+  const LOGIN_WORDS = '(log ?in|login|sign ?in|signin|i-?banking|internet banking|online banking|digibank|' +
+    'account|verify|verification|password|passcode|one-time|otp|pin)';
   function pageBrandMatch(page, data) {
-    const hay = fold(`${page.title || ''} ${page.text || ''}`.toLowerCase());
+    const title = fold(String(page.title || '').toLowerCase());
+    const body = page.hasLogin ? fold(String(page.text || '').toLowerCase()) : '';
     for (const brand of data.brands) {
       for (const kw of brand.keywords || []) {
-        const re = kw.length >= 6 ? kw : `\\b${kw}\\b`;
-        if (new RegExp(re).test(hay)) return brand;
+        const w = kw.length >= 6 ? kw : `\\b${kw}\\b`;
+        if (new RegExp(w).test(title)) return { brand, where: 'title' };
+        if (body && !brand.sso &&
+            new RegExp(`${w}[^.\\n]{0,24}\\b${LOGIN_WORDS}|\\b${LOGIN_WORDS}[^.\\n]{0,16}\\b(to |into |with |your )?${w}`).test(body)) {
+          return { brand, where: 'body' };
+        }
       }
     }
     return null;
@@ -400,8 +561,10 @@
     if (puny.length) {
       add('punycode');
       const decoded = puny.map((l) => punyDecode(l.slice(4))).filter(Boolean).join('');
-      // Latin letters mixed with another script inside one name is the lookalike trick itself.
-      if (/[a-z]/i.test(decoded) && /[^\u0000-ɏ]/.test(decoded)) add('mixed_script');
+      // Latin letters mixed with Cyrillic, Greek or Armenian inside one name is the lookalike trick
+      // itself: those alphabets have letters that look exactly like Latin ones. Latin beside
+      // Japanese, Chinese or Thai is ordinary (LINEモバイル) and cannot imitate a Latin name.
+      if (/[a-z]/i.test(decoded) && /[Ͱ-ϿЀ-ԯ԰-֏]/.test(decoded)) add('mixed_script');
     }
     if (!ipHost && !puny.length && parts.name.length >= 10) {
       const vowels = (parts.name.match(/[aeiou]/g) || []).length / parts.name.length;
@@ -423,11 +586,12 @@
     // Some real businesses contain one of our brand words honestly: Vietcombank calls its app
     // "digibank", tranche.finance has a "dbs" subdomain. Listing the registrable domain in
     // brands.json "brandExempt" turns brand matching off for it, and nothing else.
-    const brandExempt = (data.brandExempt || []).some((d) => hostMatches(host, d));
+    const brandExempt = (data.brandExempt || []).some((d) => hostMatches(host, d)) ||
+      RESTRICTED_SUFFIX.test(parts.suffix);
     if (!ipHost && !brandExempt) {
       const matches = hostBrandMatches(ctx, data, affixes, scamAffixes)
         .sort((a, b) => KIND_RANK[b.kind] - KIND_RANK[a.kind]);
-      const ruleFor = { domain: 'brand_in_domain', subdomain: 'brand_in_subdomain', digit: 'digit_swap', homoglyph: 'homoglyph_brand', typo: 'typosquat', otherTld: 'brand_other_tld', cdnSub: 'brand_on_cdn' };
+      const ruleFor = { domain: 'brand_in_domain', subdomain: 'brand_in_subdomain', digit: 'digit_swap', homoglyph: 'homoglyph_brand', typo: 'typosquat', otherTld: 'brand_other_tld', cdnSub: 'brand_on_cdn', soft: 'brand_similar' };
       // Only the strongest match is reported. A name can resemble two brands at once --
       // "singpost-redelivery" is SingPost exactly and SingPass by two edits -- and telling someone
       // their SingPost scam is also pretending to be SingPass helps nobody. One clear accusation.
@@ -435,7 +599,11 @@
       if (best) {
         add(ruleFor[best.kind], { brand: best.brand.name, official: best.brand.domains[0] });
         bestBrand = best.brand;
-        if (best.brand.gov && !host.endsWith('.gov.sg')) add('gov_lookalike', { brand: best.brand.name });
+        // Only on a confident match: a yellow "looks similar" warning (mom.life, cpf.co.th) must not
+        // be pushed into a full block just because the brand it resembles is a government one.
+        if (best.brand.gov && !host.endsWith('.gov.sg') && !['soft', 'otherTld', 'cdnSub'].includes(best.kind)) {
+          add('gov_lookalike', { brand: best.brand.name });
+        }
       }
     }
     if (!bestBrand && !reputable && !brandExempt) {
@@ -455,9 +623,31 @@
     }
 
     // --- page content: brand name shown on an unofficial page with a login/payment form ---
-    if (hasForm && !hits.some((h) => ['brand_in_domain', 'brand_in_subdomain', 'digit_swap', 'homoglyph_brand', 'typosquat'].includes(h.id))) {
+    // Skipped when the address already names a brand: a regional site we don't list
+    // (foodpanda.com.kh, a yellow warning) showing its own name on its own login page must not be
+    // pushed up to a full block by that.
+    const BRAND_HITS = ['brand_in_domain', 'brand_in_subdomain', 'digit_swap', 'homoglyph_brand', 'typosquat', 'brand_other_tld', 'brand_on_cdn', 'brand_similar'];
+    if (hasForm && !hits.some((h) => BRAND_HITS.includes(h.id))) {
       const pgb = pageBrandMatch(opts.page, data);
-      if (pgb) { add('brand_in_page', { brand: pgb.name, official: pgb.domains[0] }); bestBrand = bestBrand || pgb; }
+      // A title that names the brand above a password box is the clearest sign there is.
+      if (pgb) {
+        const strong = pgb.where === 'title' && opts.page.hasLogin;
+        add('brand_in_page', { brand: pgb.brand.name, official: pgb.brand.domains[0] }, strong ? 45 : undefined);
+        bestBrand = bestBrand || pgb.brand;
+      }
+    }
+    if (opts.page && opts.page.hasLogin) {
+      // A password box on a free website builder: the single most common shape in public phishing
+      // feeds. Not enough on its own (plenty of hobby projects have a login), but it adds up.
+      if (ctx.userHosted) add('login_on_free_host');
+      // The password goes to a different website than the one you are on.
+      const own = parts.registrable;
+      const away = (opts.page.formActions || []).map((h) => String(h).toLowerCase()).find((h) => {
+        if (!/^[a-z0-9.-]+$/.test(h)) return false;
+        const reg = parseHost(h, freeRule ? freeRule.hosts : []).registrable;
+        return reg !== own && !data.brands.some((b) => b.domains.some((d) => hostMatches(h, d)));
+      });
+      if (away) add('form_offsite', { target: away });
     }
 
     // --- hidden redirects: ?url=https://other-site ---

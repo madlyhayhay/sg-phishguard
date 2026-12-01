@@ -10,23 +10,44 @@
 <body>
   <main class="wrap">
     <header class="page-head">
+      <span class="brandmark">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <defs><linearGradient id="pgShield" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3a6bff"/><stop offset="1" stop-color="#1f45c4"/></linearGradient></defs>
+          <path d="M16 2.5 4.5 7v8.4c0 7 4.9 12.4 11.5 14.4 6.6-2 11.5-7.4 11.5-14.4V7L16 2.5Z" fill="url(#pgShield)"/>
+          <path d="m10.6 16.3 3.8 3.8 7.2-7.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span><b>SG</b> PhishGuard</span>
+      </span>
       <h1 data-i18n="opt.title">SG PhishGuard settings</h1>
-      <p data-i18n="opt.intro"></p>
-      <p id="saved" class="saved" role="status" aria-live="polite"></p>
+      <p class="intro" data-i18n="opt.intro"></p>
     </header>
+    <p id="saved" class="saved" role="status" aria-live="polite"></p>
 
-    <fieldset class="section">
-      <legend><h2 data-i18n="opt.sensitivity">How careful should we be?</h2></legend>
-      <label class="radio"><input type="radio" name="sens" value="low">
-        <span><strong data-i18n="opt.low"></strong><span class="help" data-i18n="opt.lowHelp"></span></span></label>
-      <label class="radio"><input type="radio" name="sens" value="medium">
-        <span><strong data-i18n="opt.medium"></strong><span class="help" data-i18n="opt.mediumHelp"></span></span></label>
-      <label class="radio"><input type="radio" name="sens" value="high">
-        <span><strong data-i18n="opt.high"></strong><span class="help" data-i18n="opt.highHelp"></span></span></label>
+    <fieldset class="card section-card">
+      <legend class="sr-only" data-i18n="opt.sensitivity">How careful should we be?</legend>
+      <div class="card-head" aria-hidden="true">
+        <span class="card-icon"><svg viewBox="0 0 24 24" class="icon"><path d="M12 3 4.5 6v5.6c0 4.6 3.2 8.1 7.5 9.4 4.3-1.3 7.5-4.8 7.5-9.4V6L12 3Z"/></svg></span>
+        <h2 data-i18n="opt.sensitivity">How careful should we be?</h2>
+      </div>
+      <div class="levels">
+        <label class="radio level"><input type="radio" name="sens" value="low">
+          <span class="level-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong data-i18n="opt.low"></strong><span class="help" data-i18n="opt.lowHelp"></span></span></label>
+        <label class="radio level"><input type="radio" name="sens" value="medium">
+          <span class="level-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong data-i18n="opt.medium"></strong><span class="help" data-i18n="opt.mediumHelp"></span></span></label>
+        <label class="radio level"><input type="radio" name="sens" value="high">
+          <span class="level-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong data-i18n="opt.high"></strong><span class="help" data-i18n="opt.highHelp"></span></span></label>
+      </div>
     </fieldset>
 
-    <section class="section">
-      <h2 data-i18n="opt.language">Language</h2>
+    <section class="card section-card">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="icon"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z"/></svg></span>
+        <h2 data-i18n="opt.language">Language</h2>
+      </div>
       <div class="field">
         <select id="lang" data-i18n-attr="aria-label:opt.language">
           <option value="en">English</option>
@@ -34,36 +55,42 @@
           <option value="ms">Bahasa Melayu</option>
         </select>
       </div>
-      <label class="check"><input type="checkbox" id="badges">
-        <span data-i18n="opt.badges"></span></label>
+      <label class="check"><span class="check-text" data-i18n="opt.badges"></span>
+        <input type="checkbox" class="switch" id="badges"></label>
     </section>
 
-    <section class="section">
-      <h2 data-i18n="opt.lookups">Known-phishing lists</h2>
+    <section class="card section-card">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="icon"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3.5 6h.01"/><path d="M3.5 12h.01"/><path d="M3.5 18h.01"/></svg></span>
+        <h2 data-i18n="opt.lookups">Known-phishing lists</h2>
+      </div>
       <p class="hint" data-i18n="opt.lookupsHelp"></p>
 
-      <label class="check"><input type="checkbox" id="feedPhishdb">
-        <span><strong data-i18n="opt.feedPhishdb"></strong>
-        <span class="help" data-i18n="opt.feedPhishdbHelp"></span></span></label>
+      <label class="check"><span class="check-text"><strong data-i18n="opt.feedPhishdb"></strong>
+        <span class="help" data-i18n="opt.feedPhishdbHelp"></span></span>
+        <input type="checkbox" class="switch" id="feedPhishdb"></label>
       <p class="feedstatus" id="statusPhishdb"></p>
 
-      <label class="check"><input type="checkbox" id="feedOpenphish">
-        <span data-i18n="opt.feedOpenphish"></span></label>
+      <label class="check"><span class="check-text" data-i18n="opt.feedOpenphish"></span>
+        <input type="checkbox" class="switch" id="feedOpenphish"></label>
       <p class="feedstatus" id="statusOpenphish"></p>
 
-      <label class="check"><input type="checkbox" id="feedArmy">
-        <span data-i18n="opt.feedArmy"></span></label>
+      <label class="check"><span class="check-text" data-i18n="opt.feedArmy"></span>
+        <input type="checkbox" class="switch" id="feedArmy"></label>
       <p class="feedstatus" id="statusPhishingarmy"></p>
     </section>
 
-    <section class="section">
-      <h2 data-i18n="opt.lookupsExtra">Optional lookups</h2>
-      <label class="check"><input type="checkbox" id="expand">
-        <span><strong data-i18n="opt.expand"></strong>
-        <span class="help" data-i18n="opt.expandHelp"></span></span></label>
-      <label class="check"><input type="checkbox" id="sb">
-        <span><strong data-i18n="opt.sb"></strong>
-        <span class="help" data-i18n="opt.sbHelp"></span></span></label>
+    <section class="card section-card">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="icon"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+        <h2 data-i18n="opt.lookupsExtra">Optional lookups</h2>
+      </div>
+      <label class="check"><span class="check-text"><strong data-i18n="opt.expand"></strong>
+        <span class="help" data-i18n="opt.expandHelp"></span></span>
+        <input type="checkbox" class="switch" id="expand"></label>
+      <label class="check"><span class="check-text"><strong data-i18n="opt.sb"></strong>
+        <span class="help" data-i18n="opt.sbHelp"></span></span>
+        <input type="checkbox" class="switch" id="sb"></label>
       <div class="field">
         <label for="sbKey" data-i18n="opt.sbKey"></label>
         <input type="password" id="sbKey" autocomplete="off" spellcheck="false">
@@ -71,43 +98,57 @@
       <p id="permMsg" class="warnmsg" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="section">
-      <h2 data-i18n="opt.allowlist">Trusted sites</h2>
+    <section class="card section-card">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="icon"><path d="M20 12.5 12.5 20a2 2 0 0 1-2.8 0L3.5 13.8V4.5h9.3l7.2 7.2a.6.6 0 0 1 0 .8Z"/><circle cx="8" cy="9" r="1.3"/></svg></span>
+        <h2 data-i18n="opt.allowlist">Trusted sites</h2>
+      </div>
       <p class="hint" data-i18n="opt.allowlistHelp"></p>
       <form id="addForm">
         <input type="text" id="newDomain" data-i18n-attr="placeholder:opt.addPlaceholder;aria-label:opt.allowlist"
                autocomplete="off" spellcheck="false">
-        <button type="submit" data-i18n="opt.add">Add</button>
+        <button type="submit" class="primary" data-i18n="opt.add">Add</button>
       </form>
       <ul id="allowlist" class="allow"></ul>
-      <p id="emptyAllow" class="hint" data-i18n="opt.empty"></p>
+      <p id="emptyAllow" class="empty" data-i18n="opt.empty"></p>
     </section>
 
-    <section class="section">
-      <h2 data-i18n="opt.stats">What SG PhishGuard has done</h2>
-      <div class="stats">
-        <div class="stat"><span class="n" id="statBlocked">0</span>
-          <span class="k" data-i18n="opt.statBlockedLabel"></span></div>
-        <div class="stat"><span class="n" id="statWarned">0</span>
-          <span class="k" data-i18n="opt.statWarnedLabel"></span></div>
-      </div>
-      <button type="button" id="resetStats" class="small" data-i18n="opt.reset">Reset counters</button>
-    </section>
+    <div class="two-up">
+      <section class="card section-card">
+        <div class="card-head">
+          <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="icon"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></span>
+          <h2 data-i18n="opt.stats">What SG PhishGuard has done</h2>
+        </div>
+        <div class="stats">
+          <div class="stat stat-bad"><span class="n" id="statBlocked">0</span>
+            <span class="k" data-i18n="opt.statBlockedLabel"></span></div>
+          <div class="stat stat-warn"><span class="n" id="statWarned">0</span>
+            <span class="k" data-i18n="opt.statWarnedLabel"></span></div>
+        </div>
+        <button type="button" id="resetStats" class="small" data-i18n="opt.reset">Reset counters</button>
+      </section>
 
-    <section class="section">
-      <h2 data-i18n="opt.backup">Back up or move your settings</h2>
-      <div class="row">
-        <button type="button" id="export" data-i18n="opt.export">Export settings</button>
-        <button type="button" id="import" data-i18n="opt.import">Import settings</button>
-        <input type="file" id="importFile" accept="application/json,.json" hidden>
-      </div>
-      <p id="importMsg" class="hint" role="status" aria-live="polite"></p>
-    </section>
+      <section class="card section-card">
+        <div class="card-head">
+          <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="icon"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg></span>
+          <h2 data-i18n="opt.backup">Back up or move your settings</h2>
+        </div>
+        <div class="row">
+          <button type="button" id="export" data-i18n="opt.export">Export settings</button>
+          <button type="button" id="import" data-i18n="opt.import">Import settings</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </div>
+        <p id="importMsg" class="hint" role="status" aria-live="polite"></p>
+      </section>
+    </div>
 
-    <section class="section">
-      <label class="check"><input type="checkbox" id="local">
-        <span data-i18n="opt.local"></span></label>
-      <p class="hint"><a href="../practice/practice.html" data-i18n="popup.practice">Scam practice</a></p>
+    <section class="card section-card">
+      <label class="check"><span class="check-text" data-i18n="opt.local"></span>
+        <input type="checkbox" class="switch" id="local"></label>
+      <a class="practice-link" href="../practice/practice.html">
+        <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="icon"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5Z"/><path d="M13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13Z"/></svg></span>
+        <span data-i18n="popup.practice">Scam practice</span>
+      </a>
     </section>
   </main>
   <script src="../shared/settings.js"></script>

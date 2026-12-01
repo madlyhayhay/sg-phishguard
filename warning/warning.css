@@ -1,104 +1,142 @@
 /* The interstitial. One statement, one obvious way out, everything else quieter.
- * No stacked cards: the hierarchy comes from size and space. */
-body { background: var(--bg); }
+ * The red is reserved for the statement itself; the way out is the product's calm blue. */
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(70rem 30rem at 50% -8rem, color-mix(in srgb, var(--bad-solid) 16%, transparent), transparent 70%),
+    var(--bg);
+  --reason-color: var(--bad-solid);
+}
 
 .wrap {
-  max-width: 54rem;
+  max-width: 44rem;
   margin: 0 auto;
-  padding: clamp(var(--space-5), 6vh, 72px) var(--space-5) var(--space-6);
+  padding: var(--space-5) var(--space-5) var(--space-7);
 }
+
+.brandbar { display: flex; justify-content: center; margin-bottom: 40px; }
+.brandbar .brandmark { font-size: var(--fs-sm); color: var(--ink-2); }
 
 /* --- the statement --- */
-.alert {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-3) var(--space-4);
-  align-items: start;
-  padding: 0 0 var(--space-5);
-  border: 0;
-  background: none;
-}
-.alert .icon-wrap {
-  width: 48px; height: 48px;
+.hero { text-align: center; margin-bottom: var(--space-6); }
+.hero-icon {
+  width: 92px; height: 92px; margin: 0 auto var(--space-5);
   display: grid; place-items: center;
   border-radius: 50%;
-  background: var(--bad-bg);
-  color: var(--bad);
+  color: #fff;
+  background: linear-gradient(160deg, #f0524a 0%, #c41f1a 100%);
+  box-shadow:
+    0 0 0 10px color-mix(in srgb, var(--bad-solid) 14%, transparent),
+    0 0 0 22px color-mix(in srgb, var(--bad-solid) 6%, transparent),
+    0 18px 40px -12px color-mix(in srgb, var(--bad-solid) 60%, transparent);
+  animation: pulse 2.6s ease-in-out infinite;
 }
-.alert .icon-wrap svg { width: 26px; height: 26px; }
-.alert h1 {
-  font-size: clamp(var(--fs-xl), 4.5vw, var(--fs-2xl));
-  color: var(--bad);
-  align-self: center;
+.hero-icon svg { width: 48px; height: 48px; }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--bad-solid) 14%, transparent), 0 0 0 22px color-mix(in srgb, var(--bad-solid) 6%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--bad-solid) 60%, transparent); }
+  50%      { box-shadow: 0 0 0 14px color-mix(in srgb, var(--bad-solid) 11%, transparent), 0 0 0 30px color-mix(in srgb, var(--bad-solid) 3%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--bad-solid) 60%, transparent); }
+}
+.hero h1 {
+  font-size: clamp(var(--fs-xl), 5vw, 2.5rem);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  max-width: 20ch;
+  margin: 0 auto;
 }
 .lead {
-  grid-column: 2;
   font-size: var(--fs-md);
-  color: var(--ink);
-  max-width: 54ch;
-  margin: 0;
+  color: var(--ink-2);
+  max-width: 46ch;
+  margin: var(--space-3) auto 0;
 }
 
-/* --- detail: label above value, separated by rules --- */
-.detail { border-top: 1px solid var(--hairline); padding: var(--space-4) 0; }
-.detail h2 {
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--muted);
-  font-weight: 650;
-  margin-bottom: var(--space-2);
-}
+/* --- the address and the reasons, as one card --- */
+.panel { padding: 0; overflow: hidden; }
+.detail { padding: var(--space-5); }
+.detail + .detail { border-top: 1px solid var(--line); }
+.detail h2 { margin-bottom: var(--space-3); }
 .site {
   font-family: var(--mono);
   font-size: var(--fs-sm);
+  line-height: 1.5;
   word-break: break-all;
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   background: var(--surface-sunken);
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--hairline);
+  color: var(--muted);
 }
-.detail ul.reasons li { font-size: var(--fs-md); }
+/* warning.js wraps the host name so the part that decides where you really are stands out. */
+.site .host {
+  color: var(--bad);
+  font-weight: 700;
+  background: var(--bad-bg);
+  border-radius: 5px;
+  padding: 1px 4px;
+  margin: 0 1px;
+}
+.detail ul.reasons { gap: var(--space-3); }
+.detail ul.reasons li { font-size: var(--fs-md); color: var(--ink); }
+.detail ul.reasons li::before { top: .2em; }
 
 /* --- the real site --- */
-#brandBox {
-  border-top: 1px solid var(--hairline);
-  padding: var(--space-4) 0;
+.real {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-4);
+  align-items: start;
+  margin-top: var(--space-4);
+  padding: var(--space-5);
+  border-color: var(--ok-line);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--ok-bg) 55%, var(--surface)), var(--surface));
 }
-#brandHint { font-size: var(--fs-sm); color: var(--muted); max-width: 60ch; }
+.real-icon {
+  width: 42px; height: 42px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--ok-bg); color: var(--ok);
+}
+.real-icon .icon { width: 24px; height: 24px; stroke-width: 2.2; }
+#brandHint { font-size: var(--fs-sm); color: var(--ink-2); max-width: 54ch; margin-bottom: var(--space-3); }
+#openReal { border-color: var(--ok-line); color: var(--ok); font-weight: 700; }
+#openReal:hover { background: var(--ok-bg); }
 
 /* --- what to do if you already typed something --- */
 .helpline {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-  border-left: 3px solid var(--brand);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  background: var(--brand-wash);
-  box-shadow: none;
-  font-size: var(--fs-sm);
-  max-width: 62ch;
+  display: flex; gap: var(--space-3); align-items: flex-start;
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
+  color: var(--ink-2);
 }
+.helpline .icon { width: 20px; height: 20px; color: var(--brand); margin-top: 2px; stroke-width: 2.1; }
+.helpline p { margin: 0; font-size: var(--fs-sm); }
 
 /* --- actions: one primary, the escape hatch as plain text --- */
 .actions {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-4);
-  margin-top: var(--space-5);
+  margin-top: var(--space-6);
 }
 button.big {
-  min-height: 52px;
+  min-height: 56px;
+  min-width: 18rem;
   font-size: var(--fs-md);
-  padding: 0 var(--space-5);
+  padding: 0 var(--space-6);
+  border-radius: 14px;
 }
-#proceed { color: var(--muted); font-size: var(--fs-xs); }
-#proceed.confirm { color: var(--bad); font-weight: 650; text-decoration-thickness: 2px; }
+#proceed { color: var(--faint); font-size: var(--fs-xs); }
+#proceed:hover { color: var(--muted); }
+#proceed.confirm { color: var(--bad); font-weight: 700; text-decoration-thickness: 2px; }
 
 @media (max-width: 560px) {
-  .alert { grid-template-columns: 1fr; }
-  .alert .lead, .alert h1 { grid-column: 1; }
-  button.big { width: 100%; }
+  .wrap { padding-inline: var(--space-4); }
+  .hero-icon { width: 76px; height: 76px; }
+  .hero-icon svg { width: 40px; height: 40px; }
+  button.big { width: 100%; min-width: 0; }
+  .real { grid-template-columns: 1fr; }
 }

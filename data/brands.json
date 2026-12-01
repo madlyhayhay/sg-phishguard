@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "_help": "To add a brand: append an object to 'brands'. keywords = strong names (typo checks apply). weakKeywords = short/common words (only flagged with another scam signal). domains = official domains (first one is shown to users; subdomains are included automatically). gov:true adds the 'Singapore government sites end in .gov.sg' reason.",
+  "_help": "To add a brand: append an object to 'brands'. keywords = strong names (typo checks apply). weakKeywords = short/common words (only flagged with another scam signal). domains = official domains (the first one is shown to users; subdomains are included automatically). Only list first-party domains: anything under them is never warned about, even when a phishing list names a page there, so a platform where anyone can publish (sharepoint.com, amazonaws.com) belongs in brandExempt instead. gov:true adds the 'Singapore government sites end in .gov.sg' reason. sso:true marks brands that appear on other sites' login pages as 'Sign in with ...' buttons, so a page is only matched to them by its title, never by a mention in the body. intl:true marks a global (non-Singapore) brand. Its name appears in thousands of honest domains it does not own (fan sites, newspapers, software), so beside other words it only counts with a scam word or free hosting; a bare name on another ending, a misspelling or a cheap TLD is a warning, and its name in a page path is not counted at all. benign = ordinary words that happen to be one letter from the brand (signpost for SingPost).",
   "reputable": [
     "google.com",
     "bing.com",
@@ -125,7 +125,15 @@
     "erp",
     "toll",
     "payout",
-    "otp"
+    "otp",
+    "help",
+    "appeal",
+    "appeals",
+    "recovery",
+    "restore",
+    "auth",
+    "https",
+    "http"
   ],
   "brands": [
     {
@@ -133,7 +141,8 @@
       "name": "DBS",
       "keywords": [
         "dbs",
-        "digibank"
+        "digibank",
+        "paylah"
       ],
       "domains": [
         "dbs.com.sg",
@@ -218,8 +227,12 @@
         "maybank.com.sg",
         "maybank.com",
         "maybank2u.com.sg",
-        "maybank2u.com.my"
-      ]
+        "maybank2u.com.my",
+        "maybank.com.my",
+        "maybank.co.id",
+        "maybank2e.com"
+      ],
+      "_domains_note": "maybank.com.my, maybank.co.id and maybank2e.com (Maybank's business banking) were found by tools/fp-audit.js against the Tranco top 1M, where the old typo rule blocked Maybank Malaysia as a MariBank lookalike."
     },
     {
       "id": "singpass",
@@ -361,6 +374,9 @@
       ],
       "domains": [
         "singpost.com"
+      ],
+      "benign": [
+        "signpost"
       ]
     },
     {
@@ -394,7 +410,8 @@
         "starhub"
       ],
       "domains": [
-        "starhub.com"
+        "starhub.com",
+        "starhub.net.sg"
       ]
     },
     {
@@ -446,7 +463,12 @@
         "shopeepay.sg",
         "shopeepay.co.id",
         "shopeepay.vn",
-        "shopeepay.ph"
+        "shopeepay.ph",
+        "shopeepay.com.my",
+        "shopeepay.co.th",
+        "shopeefood.vn",
+        "shope.ee",
+        "shopeepay.tw"
       ]
     },
     {
@@ -477,7 +499,10 @@
       ],
       "domains": [
         "carousell.sg",
-        "carousell.com"
+        "carousell.com",
+        "carousell.ph",
+        "carousell.com.my",
+        "carousell.com.hk"
       ]
     },
     {
@@ -488,7 +513,14 @@
       ],
       "domains": [
         "foodpanda.sg",
-        "foodpanda.com"
+        "foodpanda.com",
+        "foodpanda.my",
+        "foodpanda.ph",
+        "foodpanda.pk",
+        "foodpanda.hk",
+        "foodpanda.co.th",
+        "foodpanda.com.tw",
+        "foodpanda.com.bd"
       ]
     },
     {
@@ -548,7 +580,13 @@
       ],
       "domains": [
         "jtexpress.sg",
-        "jtexpress.com"
+        "jtexpress.com",
+        "jtexpress.my",
+        "jtexpress.ph",
+        "jtexpress.vn",
+        "jtexpress.co.th",
+        "jtexpress.mx",
+        "jtexpress.com.cn"
       ]
     },
     {
@@ -561,8 +599,13 @@
         "dhl.com",
         "dhl.com.sg",
         "express.dhl",
-        "dhl.de"
-      ]
+        "dhl.de",
+        "dhlparcel.nl",
+        "dhl24.com.pl",
+        "dhlparcel.co.uk",
+        "dhlparcel.pl"
+      ],
+      "_domains_note": "dhl24.com.pl (DHL Parcel Poland) was on the bundled blocklist, so Chrome blocked the real site outright. It and the DHL Parcel sites were found by tools/fp-audit.js against the Tranco top 1M."
     },
     {
       "id": "trustbank",
@@ -728,6 +771,481 @@
         "qoo10.jp",
         "image-qoo10.jp"
       ]
+    },
+    {
+      "_section": "Global brands. Most phishing in the public feeds imitates these rather than a Singapore brand, and people in Singapore use all of them. Every domain list below was checked with tools/fp-audit.js against the Tranco top 1M.",
+      "id": "microsoft",
+      "name": "Microsoft",
+      "intl": true,
+      "sso": true,
+      "keywords": [
+        "microsoft",
+        "office365",
+        "microsoft365",
+        "microsoftonline",
+        "onedrive",
+        "sharepoint",
+        "hotmail"
+      ],
+      "weakKeywords": [
+        "outlook",
+        "office"
+      ],
+      "domains": [
+        "microsoft.com",
+        "login.live.com",
+        "account.live.com",
+        "microsoftonline.com",
+        "office365.com",
+        "microsoft365.com",
+        "onedrive.com",
+        "hotmail.com",
+        "msauth.net",
+        "msftauth.net",
+        "microsoftonline-p.com",
+        "microsoftazuread-sso.com",
+        "microsoftstore.com",
+        "microsoftedge.com",
+        "microsoft.us",
+        "microsoftonline.us",
+        "microsofttranslator.com",
+        "microsoftstream.com",
+        "microsoftcasualgames.com",
+        "microsoftapp.net",
+        "office365.us",
+        "office365.cn",
+        "office365.de",
+        "microsoftonline.cn",
+        "microsoftonline.de",
+        "onedrive.us",
+        "hotmail.co.uk",
+        "hotmail.fr",
+        "hotmail.de",
+        "hotmail.it",
+        "hotmail.es"
+      ],
+      "_domains_note": "live.com and office.com are not listed: OneDrive shares and Microsoft Forms live there and are a favourite phishing host, so they stay open to the phishing lists. Their login pages (login.live.com, account.live.com) are listed."
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "intl": true,
+      "sso": true,
+      "keywords": [
+        "icloud",
+        "itunes"
+      ],
+      "weakKeywords": [
+        "apple"
+      ],
+      "domains": [
+        "apple.com",
+        "icloud.com",
+        "icloud.com.cn",
+        "me.com",
+        "mac.com",
+        "itunes.com",
+        "mzstatic.com",
+        "apple-cloudkit.com",
+        "icloud-content.com",
+        "cdn-apple.com",
+        "apple.com.cn"
+      ]
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "intl": true,
+      "sso": true,
+      "keywords": [
+        "gmail",
+        "googlemail",
+        "googledocs",
+        "googledrive"
+      ],
+      "weakKeywords": [
+        "google"
+      ],
+      "domains": [
+        "accounts.google.com",
+        "gmail.com",
+        "googlemail.com",
+        "myaccount.google.com"
+      ],
+      "_note": "google.com itself is not listed as official: Google Sites, Forms and Docs are hosted there and the phishing lists must still apply to them. 'google' is a weak word because Google owns hundreds of google* domains; google-verify-login.xyz still matches."
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "intl": true,
+      "keywords": [
+        "paypal"
+      ],
+      "domains": [
+        "paypal.com",
+        "paypal.me",
+        "paypalobjects.com",
+        "paypal-community.com",
+        "paypal.cn"
+      ],
+      "benign": [
+        "paypay"
+      ]
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "intl": true,
+      "keywords": [
+        "netflix"
+      ],
+      "domains": [
+        "netflix.com",
+        "netflix.net",
+        "nflxext.com",
+        "nflximg.net",
+        "nflximg.com",
+        "nflxvideo.net",
+        "nflxso.net"
+      ]
+    },
+    {
+      "id": "facebook",
+      "name": "Facebook",
+      "intl": true,
+      "sso": true,
+      "keywords": [
+        "facebook"
+      ],
+      "domains": [
+        "facebook.com",
+        "fb.com",
+        "facebook.net",
+        "fbcdn.net",
+        "fbsbx.com",
+        "fb.me",
+        "fb.watch",
+        "fb.gg",
+        "messenger.com",
+        "meta.com",
+        "facebookmail.com"
+      ]
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "intl": true,
+      "keywords": [
+        "instagram"
+      ],
+      "domains": [
+        "instagram.com",
+        "cdninstagram.com",
+        "instagr.am",
+        "ig.me"
+      ]
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "intl": true,
+      "keywords": [
+        "whatsapp"
+      ],
+      "domains": [
+        "whatsapp.com",
+        "whatsapp.net"
+      ]
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram",
+      "intl": true,
+      "keywords": [
+        "telegram"
+      ],
+      "domains": [
+        "telegram.org",
+        "telegram.me",
+        "telegram.dog",
+        "telesco.pe"
+      ]
+    },
+    {
+      "id": "tiktok",
+      "name": "TikTok",
+      "intl": true,
+      "keywords": [
+        "tiktok"
+      ],
+      "domains": [
+        "tiktok.com",
+        "tiktokv.com",
+        "tiktokcdn.com",
+        "tiktokcdn-us.com",
+        "tiktokv.us",
+        "tiktokw.us"
+      ]
+    },
+    {
+      "id": "linkedin",
+      "name": "LinkedIn",
+      "intl": true,
+      "sso": true,
+      "keywords": [
+        "linkedin"
+      ],
+      "domains": [
+        "linkedin.com",
+        "licdn.com",
+        "lnkd.in",
+        "linkedin.cn"
+      ]
+    },
+    {
+      "id": "roblox",
+      "name": "Roblox",
+      "intl": true,
+      "keywords": [
+        "roblox"
+      ],
+      "domains": [
+        "roblox.com",
+        "rbxcdn.com",
+        "rbx.com",
+        "robloxlabs.com",
+        "roblox.qq.com"
+      ]
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "intl": true,
+      "keywords": [
+        "steampowered",
+        "steamcommunity"
+      ],
+      "weakKeywords": [
+        "steam"
+      ],
+      "domains": [
+        "steampowered.com",
+        "steamcommunity.com",
+        "steamstatic.com",
+        "steamgames.com",
+        "steamusercontent.com",
+        "steamcontent.com",
+        "steamserver.net",
+        "steam-chat.com",
+        "s.team"
+      ]
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "intl": true,
+      "keywords": [
+        "amazon"
+      ],
+      "domains": [
+        "amazon.sg",
+        "amazon.com",
+        "amazon.co.uk",
+        "amazon.de",
+        "amazon.fr",
+        "amazon.it",
+        "amazon.es",
+        "amazon.ca",
+        "amazon.com.au",
+        "amazon.co.jp",
+        "amazon.in",
+        "amazon.com.br",
+        "amazon.com.mx",
+        "amazon.nl",
+        "amazon.se",
+        "amazon.pl",
+        "amazon.com.tr",
+        "amazon.ae",
+        "amazon.sa",
+        "amazon.eg",
+        "amazon.com.be",
+        "amazon.cn",
+        "media-amazon.com",
+        "ssl-images-amazon.com",
+        "amazon-adsystem.com",
+        "amazontrust.com",
+        "amazonvideo.com",
+        "amazon.dev",
+        "amazonpay.in",
+        "amazon.co.za",
+        "amazon.ie",
+        "amazon.eu",
+        "amazon.jp"
+      ],
+      "_note": "Removed once because the keyword matched amazonaws.com, where anyone can host a page (2,474 false blocks). amazonaws.com is now in brandExempt, so its pages are still checked against the phishing lists but never read as Amazon."
+    },
+    {
+      "id": "fedex",
+      "name": "FedEx",
+      "intl": true,
+      "keywords": [
+        "fedex"
+      ],
+      "domains": [
+        "fedex.com"
+      ]
+    },
+    {
+      "id": "docusign",
+      "name": "DocuSign",
+      "intl": true,
+      "keywords": [
+        "docusign"
+      ],
+      "domains": [
+        "docusign.com",
+        "docusign.net"
+      ]
+    },
+    {
+      "id": "dropbox",
+      "name": "Dropbox",
+      "intl": true,
+      "keywords": [
+        "dropbox"
+      ],
+      "domains": [
+        "dropbox.com",
+        "dropboxstatic.com",
+        "dropboxapi.com",
+        "db.tt"
+      ]
+    },
+    {
+      "id": "coinbase",
+      "name": "Coinbase",
+      "intl": true,
+      "keywords": [
+        "coinbase"
+      ],
+      "domains": [
+        "coinbase.com",
+        "cbhq.net"
+      ]
+    },
+    {
+      "id": "binance",
+      "name": "Binance",
+      "intl": true,
+      "keywords": [
+        "binance"
+      ],
+      "domains": [
+        "binance.com",
+        "binance.us",
+        "binance.org",
+        "binance.info",
+        "binance.vision",
+        "binance.cloud",
+        "binance.me",
+        "bnbstatic.com"
+      ]
+    },
+    {
+      "id": "metamask",
+      "name": "MetaMask",
+      "intl": true,
+      "keywords": [
+        "metamask"
+      ],
+      "domains": [
+        "metamask.io"
+      ]
+    },
+    {
+      "id": "trustwallet",
+      "name": "Trust Wallet",
+      "intl": true,
+      "keywords": [
+        "trustwallet"
+      ],
+      "domains": [
+        "trustwallet.com"
+      ]
+    },
+    {
+      "id": "trezor",
+      "name": "Trezor",
+      "intl": true,
+      "keywords": [
+        "trezor"
+      ],
+      "domains": [
+        "trezor.io"
+      ]
+    },
+    {
+      "id": "ledger",
+      "name": "Ledger",
+      "intl": true,
+      "keywords": [
+        "ledgerlive"
+      ],
+      "weakKeywords": [
+        "ledger"
+      ],
+      "domains": [
+        "ledger.com"
+      ]
+    },
+    {
+      "id": "kucoin",
+      "name": "KuCoin",
+      "intl": true,
+      "keywords": [
+        "kucoin"
+      ],
+      "domains": [
+        "kucoin.com"
+      ]
+    },
+    {
+      "id": "bybit",
+      "name": "Bybit",
+      "intl": true,
+      "keywords": [
+        "bybit"
+      ],
+      "domains": [
+        "bybit.com",
+        "bybitglobal.com"
+      ]
+    },
+    {
+      "id": "imtoken",
+      "name": "imToken",
+      "intl": true,
+      "keywords": [
+        "imtoken"
+      ],
+      "domains": [
+        "token.im",
+        "imtoken.com"
+      ]
+    },
+    {
+      "id": "snapchat",
+      "name": "Snapchat",
+      "intl": true,
+      "keywords": [
+        "snapchat"
+      ],
+      "domains": [
+        "snapchat.com",
+        "snap.com",
+        "sc-cdn.net",
+        "snapkit.com"
+      ]
     }
   ],
   "_infra_note": "Cloud storage, CDN and analytics providers. A brand name in a subdomain of one of these (lazada.obs.myhuaweicloud.com) is normally the brand's own asset storage, so it warns instead of blocking -- unless the host also carries a scam word, which keeps the full block for cloud-hosted phishing.",
@@ -786,6 +1304,24 @@
   "brandExempt": [
     "tranche.finance",
     "vietcombank.com.vn",
-    "shopre.me"
-  ]
+    "shopre.me",
+    "sharepoint.com",
+    "live.com",
+    "onmicrosoft.com",
+    "microsoftpersonalcontent.com",
+    "amazonaws.com",
+    "dropboxusercontent.com",
+    "citicbank.com",
+    "citicbank.cn",
+    "amdocs-dbs.com",
+    "securetrustbank.com",
+    "govpaynow.com",
+    "mypaynow.com.au",
+    "paypay-bank.co.jp",
+    "sharepoint.us",
+    "sharepoint.cn",
+    "sharepoint.de",
+    "dbsassist.co.uk"
+  ],
+  "_brandExempt_platforms": "sharepoint.com, live.com, onmicrosoft.com, microsoftpersonalcontent.com, amazonaws.com and dropboxusercontent.com belong to a brand we model but host pages anyone can publish. Listing them as official would also switch off the phishing lists for them, so they are exempt from brand matching only. citicbank (China CITIC Bank) is one letter from citibank; amdocs-dbs.com is Amdocs' own product. securetrustbank.com is a UK bank, govpaynow.com a US government payment service, mypaynow.com.au an Australian one, paypay-bank.co.jp a Japanese bank. dbsassist.co.uk is a UK background-check service (DBS is also the UK Disclosure and Barring Service)."
 }

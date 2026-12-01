@@ -516,7 +516,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   const o = changes.settings.oldValue || {}, n = changes.settings.newValue || {};
   if (o.language !== n.language) buildMenu();
   const was = o.feeds || {}, now = n.feeds || {};
-  if ((now.openphish && !was.openphish) || (now.phishingarmy && !was.phishingarmy)) refreshFeeds();
+  // Any list switched on is fetched straight away, rather than at the next daily alarm.
+  if (Object.keys(FEEDS).some((name) => now[name] && !was[name])) refreshFeeds();
   if (JSON.stringify(o.allowlist || []) !== JSON.stringify(n.allowlist || [])) syncAllowRules();
   if (JSON.stringify(was) !== JSON.stringify(now)) SGSettings.get().then(syncFeedRules);
 });
@@ -534,6 +535,12 @@ chrome.runtime.onStartup.addListener(async () => {
   chrome.alarms.create('feeds', { periodInMinutes: 1440 });
   chrome.alarms.create('prune', { periodInMinutes: 5 });
   syncAllowRules();
-  const { feed_openphish: f } = await chrome.storage.local.get('feed_openphish');
-  if (!f || Date.now() - f.updated > 26 * 3600 * 1000) refreshFeeds(); // catch up if the browser was closed at alarm time
+  // Catch up if the browser was closed at alarm time. Check every list that is switched on, not
+  // just one: with OpenPhish off, the big list would otherwise never catch up.
+  const settings = await SGSettings.get();
+  const got = await chrome.storage.local.get(['feed_openphish', 'feed_phishingarmy', 'pdb_meta']);
+  const updated = { openphish: got.feed_openphish, phishingarmy: got.feed_phishingarmy, phishdb: got.pdb_meta };
+  const stale = Object.keys(FEEDS).some((name) => settings.feeds[name] &&
+    (!updated[name] || Date.now() - updated[name].updated > 26 * 3600 * 1000));
+  if (stale) refreshFeeds();
 });

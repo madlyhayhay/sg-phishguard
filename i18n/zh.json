@@ -153,5 +153,9 @@
   "opt.statWarnedLabel": "次警告已显示",
   "opt.lookupsExtra": "可选查询（默认关闭）",
   "rule.apk_download": "此链接会从 Play 商店以外下载安卓应用文件（.apk）。骗子利用这种文件控制您的手机并盗空银行账户。",
-  "practice.messageNote": "信息按实际收到的英文原文显示，说明则使用您选择的语言。"
+  "practice.messageNote": "信息按实际收到的英文原文显示，说明则使用您选择的语言。",
+  "rule.brand_similar": "这个网址看起来像 {brand}，但不是 {brand} 的官方网站（{official}）。登录前请仔细核对。",
+  "rule.login_on_free_host": "这个页面要求输入密码，但它建在免费建站平台上，任何人都可以在那里制作网页。",
+  "rule.form_offsite": "您在这里输入的密码会被发送到另一个网站（{target}）。",
+  "rule.kit_path": "这个页面藏在网站的系统文件夹里，骗子入侵真实网站后常把假网页放在这种地方。"
 }

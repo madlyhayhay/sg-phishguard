@@ -2,13 +2,27 @@
 const $ = (id) => document.getElementById(id);
 const target = new URLSearchParams(location.search).get('u') || '';
 
+function showAddress(el, raw) {
+  el.textContent = '';
+  let u;
+  try { u = new URL(raw); } catch (e) { el.textContent = raw; return; }
+  if (!/^https?:$/.test(u.protocol) || !u.hostname) { el.textContent = raw; return; }
+  const at = raw.indexOf(u.hostname);
+  if (at < 0) { el.textContent = raw; return; }
+  const host = document.createElement('span');
+  host.className = 'host';
+  host.textContent = u.hostname;
+  el.append(raw.slice(0, at), host, raw.slice(at + u.hostname.length));
+}
+
 (async function main() {
   const settings = await SGSettings.get();
   let dict = await I18N.load(settings.language);
   I18N.apply(dict);
 
-  // Show the address as text only. It is never turned into a link.
-  $('site').textContent = target;
+  // Show the address as text only. It is never turned into a link. The host name is set apart,
+  // because that is the part that decides which website you are really on.
+  showAddress($('site'), target);
 
   const reply = await chrome.runtime.sendMessage({ type: 'analyze', url: target });
   if (reply && reply.res) {

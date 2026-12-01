@@ -1,103 +1,153 @@
-/* Popup: one focal verdict, then detail. 360px is the practical width for a Chrome popup. */
-body { width: 360px; background: var(--surface); }
-main { padding: 0; }
+/* Popup: the verdict is the subject, so it leads as one tinted card; detail and actions follow.
+ * 360px is the practical width for a Chrome popup, and Chrome caps a popup at 600px tall, so the
+ * worst case (a dangerous site with three reasons and a real-site button) is kept inside that.
+ * body[data-level] is set by popup.js. */
+html { overflow-x: hidden; }   /* if it ever has to scroll, only ever up and down */
+body { width: 360px; background: var(--bg); }
+main { padding: 10px var(--space-3) 0; }
 
-/* --- verdict header: the score is the subject of the page, so it leads --- */
-.head {
+/* Per-verdict colours, read by the hero card, the gauge and the reason marks. */
+body { --v-fg: var(--brand); --v-bg: var(--brand-soft); --v-line: var(--brand-line); --v-solid: var(--brand); }
+body[data-level="ok"]    { --v-fg: var(--ok);   --v-bg: var(--ok-bg);   --v-line: var(--ok-line);   --v-solid: var(--ok-solid); }
+body[data-level="warn"]  { --v-fg: var(--warn); --v-bg: var(--warn-bg); --v-line: var(--warn-line); --v-solid: var(--warn-solid); }
+body[data-level="block"] { --v-fg: var(--bad);  --v-bg: var(--bad-bg);  --v-line: var(--bad-line);  --v-solid: var(--bad-solid); }
+
+/* --- top bar --- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 4px 10px;
+}
+.brandmark { font-size: var(--fs-sm); }
+.brandmark svg { width: 24px; height: 24px; }
+.local-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  padding: 3px 9px 3px 7px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.local-tag .icon { width: 13px; height: 13px; }
+
+/* --- the verdict --- */
+.verdict {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: var(--space-3);
+  gap: 14px;
   align-items: center;
-  padding: var(--space-4) var(--space-4) var(--space-3);
-  background: linear-gradient(to bottom, var(--brand-wash), transparent);
-  border-bottom: 1px solid var(--hairline);
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--v-solid) 14%, transparent), transparent 60%),
+    var(--surface);
+  border: 1px solid var(--v-line);
+  box-shadow: var(--shadow-2);
 }
+.gauge-wrap { position: relative; width: 76px; height: 76px; color: var(--ink); }
 #gauge { display: block; }
-#status { font-size: var(--fs-sm); }
+.gauge-track { stroke: color-mix(in srgb, var(--v-solid) 16%, var(--line)); }
+#gaugeArc { transition: stroke-dashoffset .6s cubic-bezier(.2, .8, .2, 1), stroke .3s ease; }
+.gauge-cap {
+  position: absolute; left: 0; right: 0; bottom: 15px;
+  text-align: center; font-size: 10px; font-weight: 650; color: var(--faint); letter-spacing: .02em;
+}
+
+/* #status keeps its pill class for compatibility, but here it reads as the headline. */
+.verdict #status {
+  display: block;
+  padding: 0; border: 0; background: none; border-radius: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg); font-weight: 750; letter-spacing: -0.02em; line-height: 1.2;
+  color: var(--v-fg);
+}
+body[data-level="checking"] .verdict #status { color: var(--muted); }
 .host {
   font-family: var(--mono);
   font-size: var(--fs-xs);
-  color: var(--muted);
-  margin-top: 5px;
+  color: var(--ink-2);
+  margin-top: 6px;
   word-break: break-all;
   line-height: 1.4;
 }
 
-/* Everything between the header and the footer shares one content column. Giving each block its
-   own padding invites specificity fights, so the padding is declared once per block below. */
-#note, .actions, .checker { padding-inline: var(--space-4); }
-#note { margin: var(--space-3) 0 0; font-size: var(--fs-sm); }
+/* --- note under the verdict (official, trusted, nothing found) --- */
+.note {
+  display: flex; gap: 8px; align-items: flex-start;
+  margin: var(--space-3) 2px 0;
+  font-size: var(--fs-sm); color: var(--ink-2);
+}
+.note::before {
+  content: ""; flex: none; width: 18px; height: 18px; margin-top: 1px;
+  background: var(--v-solid);
+  -webkit-mask: var(--i-check) center / contain no-repeat; mask: var(--i-check) center / contain no-repeat;
+}
+body[data-level="warn"] .note::before, body[data-level="block"] .note::before {
+  -webkit-mask-image: var(--i-alert); mask-image: var(--i-alert);
+}
 
 /* --- findings --- */
-#reasonsBox { border: 0; box-shadow: none; background: none; margin: 0;
-              padding: var(--space-4) var(--space-4) 0; }
-#reasonsBox h2 {
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--muted);
-  font-weight: 650;
-  margin-bottom: var(--space-2);
+.block-section { margin-top: 10px; }
+#reasonsBox {
+  padding: 12px 14px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+  --reason-color: var(--v-solid);
 }
+#reasonsBox h2 { margin-bottom: 8px; }
+#reasonsBox ul.reasons { gap: 6px; }
+#reasonsBox ul.reasons li { font-size: 0.875rem; line-height: 1.45; padding-left: 26px; }
+#reasonsBox ul.reasons li::before { width: 17px; height: 17px; top: .08em; }
+#brandBox button { width: 100%; min-height: 44px; }
 
-/* --- the real site, when a brand is being imitated --- */
-#brandBox {
-  margin: var(--space-4) 0 0;
-  padding: 0 var(--space-4);
-  border: 0;
-  box-shadow: none;
-  background: none;
-}
-#brandBox button { width: 100%; }
-
-.actions { margin-top: var(--space-4); }
-.actions .row { gap: var(--space-2); }
+.actions { margin-top: 10px; }
+.actions button { min-height: 40px; }
+.actions .row { gap: var(--space-2); flex-wrap: nowrap; }
 .actions .row button { flex: 1 1 0; min-width: 0; }
-#reportHint { margin: var(--space-2) 0 0; }
+#reportHint { margin: var(--space-2) 2px 0; }
 
 /* --- paste-a-message checker --- */
 .checker {
-  margin: var(--space-4) 0 0;
-  padding-block: 0;
-  border: 0;
-  border-top: 1px solid var(--hairline);
-  border-radius: 0;
-  box-shadow: none;
-  background: none;
+  margin-top: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
 }
 .checker summary {
-  padding: var(--space-3) 0;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 10px 14px;
+  font-size: var(--fs-sm); font-weight: 650;
+  cursor: pointer; list-style: none;
 }
 .checker summary::-webkit-details-marker { display: none; }
-.checker summary::before {
-  content: "";
-  width: 7px; height: 7px; flex: none;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(-45deg);
-  transition: transform .15s ease;
+.checker summary::after {
+  content: ""; margin-left: auto; width: 16px; height: 16px; flex: none;
+  background: var(--muted);
+  -webkit-mask: var(--i-chevron) center / contain no-repeat; mask: var(--i-chevron) center / contain no-repeat;
+  transition: transform .18s ease;
 }
-.checker[open] summary::before { transform: rotate(45deg); }
-.checker > p { font-size: var(--fs-xs); color: var(--muted); }
-.checker textarea { font-size: var(--fs-sm); margin-bottom: var(--space-2); }
-.checker > button { width: 100%; }
-#checkOut { margin-top: var(--space-3); font-size: var(--fs-sm); }
+.checker[open] summary::after { transform: rotate(90deg); }
+.checker summary:hover { background: var(--surface-2); }
+.checker-icon {
+  width: 28px; height: 28px; border-radius: 8px; flex: none;
+  display: grid; place-items: center;
+  background: var(--brand-soft); color: var(--brand);
+}
+.checker-icon .icon { width: 17px; height: 17px; }
+.checker-body { padding: 0 var(--space-4) var(--space-4); }
+.checker-body > p { font-size: var(--fs-xs); color: var(--muted); }
+.checker textarea { font-size: var(--fs-sm); margin-bottom: var(--space-2); min-height: 92px; }
+.checker-body > button { width: 100%; }
+#checkOut { font-size: var(--fs-sm); }
+#checkOut:not(:empty) { margin-top: var(--space-3); }
 #checkOut strong {
   display: block;
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--muted);
+  font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted); font-weight: 650;
   margin: var(--space-3) 0 var(--space-1);
 }
-#checkOut ul { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); }
+#checkOut ul { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-2); }
 #checkOut .link-url {
   font-family: var(--mono);
   font-size: var(--fs-xs);
@@ -107,10 +157,17 @@ main { padding: 0; }
 
 /* --- footer --- */
 .foot {
-  display: flex;
-  justify-content: space-between;
-  margin-top: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--hairline);
-  background: var(--surface-sunken);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 10px calc(-1 * var(--space-3)) 0;
+  padding: 6px var(--space-3);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
 }
+.foot-btn {
+  min-height: 36px; box-shadow: none; border-color: transparent; background: transparent;
+  color: var(--ink-2); font-weight: 600;
+}
+.foot-btn:hover { background: var(--surface-sunken); border-color: transparent; }
+.foot-btn .icon { width: 17px; height: 17px; color: var(--muted); }

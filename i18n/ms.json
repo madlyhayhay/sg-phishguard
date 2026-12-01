@@ -153,5 +153,9 @@
   "opt.statWarnedLabel": "amaran dipaparkan",
   "opt.lookupsExtra": "Carian pilihan (dimatikan secara lalai)",
   "rule.apk_download": "Pautan ini memuat turun fail aplikasi Android (.apk) dari luar Play Store. Penipu menggunakannya untuk mengawal telefon anda dan mengosongkan akaun bank anda.",
-  "practice.messageNote": "Mesej dipaparkan tepat seperti ia tiba, dalam bahasa Inggeris. Penjelasannya dalam bahasa pilihan anda."
+  "practice.messageNote": "Mesej dipaparkan tepat seperti ia tiba, dalam bahasa Inggeris. Penjelasannya dalam bahasa pilihan anda.",
+  "rule.brand_similar": "Alamat ini kelihatan seperti {brand}, tetapi ia bukan laman web sebenar {brand} ({official}). Semak dengan teliti sebelum anda log masuk.",
+  "rule.login_on_free_host": "Halaman ini meminta kata laluan, tetapi ia berada di pembina laman web percuma yang membolehkan sesiapa sahaja membuat halaman.",
+  "rule.form_offsite": "Kata laluan yang anda taip di sini akan dihantar ke laman web lain ({target}).",
+  "rule.kit_path": "Halaman ini tersembunyi di dalam folder sistem sebuah laman web, tempat yang digunakan penipu selepas menceroboh laman web sebenar."
 }

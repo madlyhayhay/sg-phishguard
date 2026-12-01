@@ -153,5 +153,9 @@
   "opt.statWarnedLabel": "warnings shown",
   "opt.lookupsExtra": "Optional lookups (off by default)",
   "rule.apk_download": "This link downloads an Android app file (.apk) from outside the Play Store. Scammers use these to take over your phone and empty your bank account.",
-  "practice.messageNote": "The messages are shown exactly as they arrive, in English. The explanations are in your chosen language."
+  "practice.messageNote": "The messages are shown exactly as they arrive, in English. The explanations are in your chosen language.",
+  "rule.brand_similar": "The address looks similar to {brand}, but it is not {brand}'s real website ({official}). Check carefully before you sign in.",
+  "rule.login_on_free_host": "This page asks for a password, but it is on a free website builder where anyone can make a page.",
+  "rule.form_offsite": "The password you type here would be sent to a different website ({target}).",
+  "rule.kit_path": "This page is hidden inside a website's system folders, a place scammers use after breaking into a real site."
 }

@@ -40,11 +40,27 @@
   const SENSITIVE = 'input[type="password"], input[autocomplete^="cc-"], input[autocomplete="one-time-code"], ' +
     'input[name*="card" i], input[name*="cvv" i], input[name*="cvc" i], input[name*="otp" i], input[id*="cardnumber" i]';
 
+  // Where each password form would send what is typed into it. Only host names leave this
+  // function, and only to this extension's own service worker.
+  function formActions() {
+    const out = new Set();
+    try {
+      for (const f of document.querySelectorAll('form')) {
+        if (!f.querySelector('input[type="password"]')) continue;
+        // getAttribute, not f.action: a field named "action" would shadow the property.
+        const a = new URL(f.getAttribute('action') || '', location.href);
+        if (/^https?:$/.test(a.protocol)) out.add(a.hostname);
+      }
+    } catch (e) { /* an unusual document: say nothing rather than guess */ }
+    return [...out].slice(0, 5);
+  }
+
   function gatherInfo() {
     const hasLogin = !!document.querySelector('input[type="password"]');
     const hasPayment = !!document.querySelector('input[autocomplete^="cc-"], input[name*="card" i], input[name*="cvv" i], input[name*="cvc" i], input[id*="cardnumber" i]');
     const info = { title: (document.title || '').slice(0, 200), hasLogin, hasPayment };
     if (hasLogin || hasPayment) info.text = ((document.body && document.body.innerText) || '').slice(0, 4000);
+    if (hasLogin) info.formActions = formActions();
     return info;
   }
 
@@ -62,60 +78,95 @@
   }
 
   // ---------- shadow-DOM UI ----------
+  // Everything lives in a closed shadow root, so the page's own styles cannot reach in and ours
+  // cannot leak out. Colours are tokens, repainted for dark mode below.
   const CSS = `
     :host { all: initial; }
     * { box-sizing: border-box;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
-                     system-ui, "Noto Sans", Arial, sans-serif; }
-    .layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483647; }
-
-    .banner {
-      pointer-events: auto; position: absolute; top: 0; left: 0; right: 0;
-      display: grid; grid-template-columns: auto 1fr; gap: 10px 14px;
-      padding: 14px 18px; color: #111827; background: #fffbeb;
-      border-bottom: 1px solid rgba(146, 64, 14, .35);
-      box-shadow: 0 10px 28px -14px rgba(16, 24, 40, .45);
-      font-size: 15px; line-height: 1.5;
+                     system-ui, "Noto Sans", Arial, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 2147483647;
+      --surface: #ffffff; --ink: #0d1526; --ink-2: #2a3446; --muted: #5a6579; --line: #e1e6ef;
+      --brand: #2350d8; --brand-hover: #1b43bb; --brand-ink: #fff;
+      --tone: #9a5200; --tone-solid: #e8930c; --tone-bg: #fff3dd; --tone-line: #f3d29a;
+      --bad: #b8231c; --bad-solid: #dc2626; --bad-bg: #fdebea; --bad-line: #f4c2be;
     }
-    .banner.danger { background: #fef2f2; border-bottom-color: rgba(153, 27, 27, .4); }
-    .mark { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%;
-            background: rgba(146, 64, 14, .12); color: #92400e; }
-    .banner.danger .mark { background: rgba(153, 27, 27, .12); color: #991b1b; }
-    .mark svg { width: 15px; height: 15px; }
-    .body { min-width: 0; }
-    .title { margin: 3px 0 6px; font-size: 16px; font-weight: 650; letter-spacing: -.011em; }
-    .banner .title { color: #92400e; }
-    .banner.danger .title { color: #991b1b; }
+    @media (prefers-color-scheme: dark) {
+      .layer {
+        --surface: #121a2b; --ink: #e9eef8; --ink-2: #c8d1e2; --muted: #97a3ba; --line: #24304a;
+        --brand: #7d9dff; --brand-hover: #9cb4ff; --brand-ink: #0a0f1b;
+        --tone: #f6bd52; --tone-solid: #f59e0b; --tone-bg: #2b2010; --tone-line: #574018;
+        --bad: #ff8f86; --bad-solid: #ef4444; --bad-bg: #321419; --bad-line: #5f2129;
+      }
+    }
 
-    ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
-    li { position: relative; padding-left: 15px; color: #374151; }
-    li::before { content: ""; position: absolute; left: 0; top: .55em; width: 5px; height: 5px;
-                 border-radius: 50%; background: currentColor; opacity: .5; }
+    /* The banner floats over the top of the page as a card, rather than covering it edge to edge. */
+    .banner {
+      pointer-events: auto; position: absolute; top: 12px; left: 50%;
+      width: min(760px, calc(100% - 24px)); transform: translateX(-50%);
+      display: grid; grid-template-columns: auto 1fr; gap: 10px 14px;
+      padding: 16px 18px 16px 16px; color: var(--ink); background: var(--surface);
+      border: 1px solid var(--tone-line); border-radius: 18px;
+      box-shadow: 0 2px 6px rgba(13, 21, 38, .08), 0 24px 56px -18px rgba(13, 21, 38, .45);
+      font-size: 15px; line-height: 1.5;
+      overflow: hidden;
+      animation: drop .28s cubic-bezier(.2, .8, .2, 1);
+    }
+    .banner::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--tone-solid); }
+    .banner.danger { --tone: var(--bad); --tone-solid: var(--bad-solid); --tone-bg: var(--bad-bg); --tone-line: var(--bad-line); }
+    @keyframes drop { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+    .mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px;
+            background: var(--tone-bg); color: var(--tone); }
+    .banner.danger .mark { background: var(--bad-bg); color: var(--bad); }
+    .mark svg { width: 19px; height: 19px; }
+    .body { min-width: 0; }
+    .title { margin: 5px 0 6px; font-size: 16.5px; font-weight: 750; letter-spacing: -.015em; color: var(--tone); }
+
+    ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 5px; }
+    li { position: relative; padding-left: 16px; color: var(--ink-2); }
+    li::before { content: ""; position: absolute; left: 2px; top: .6em; width: 6px; height: 6px;
+                 border-radius: 50%; background: var(--tone-solid); }
 
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     a.btn, button {
-      font: 600 14px/1 inherit; min-height: 36px; padding: 0 14px; border-radius: 8px;
-      border: 1px solid rgba(17, 24, 39, .22); background: #fff; color: #111827;
+      font: 600 14px/1.2 inherit; min-height: 38px; padding: 0 15px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink);
       cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+      box-shadow: 0 1px 2px rgba(13, 21, 38, .06);
     }
-    a.btn:hover, button:hover { background: #f3f4f6; }
-    button.primary, a.btn.primary { background: #0b5cad; border-color: #0b5cad; color: #fff; }
-    a.btn:focus-visible, button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
-    .x { margin-left: auto; border: 0; background: none; color: #4b5563; text-decoration: underline;
-         min-height: 32px; padding: 0; font-weight: 500; }
-    .x:hover { background: none; color: #111827; }
+    a.btn:hover, button:hover { filter: brightness(.97); }
+    button.primary, a.btn.primary { background: var(--brand); border-color: transparent; color: var(--brand-ink); }
+    button.primary:hover, a.btn.primary:hover { background: var(--brand-hover); filter: none; }
+    a.btn:focus-visible, button:focus-visible { outline: 3px solid rgba(35, 80, 216, .45); outline-offset: 2px; }
+    .x { margin-left: auto; border: 0; background: none; box-shadow: none; color: var(--muted);
+         text-decoration: underline; text-underline-offset: 3px; min-height: 32px; padding: 0 2px; font-weight: 550; }
+    .x:hover { color: var(--ink); filter: none; }
 
-    .overlay { pointer-events: auto; position: absolute; inset: 0; background: rgba(15, 23, 42, .72);
-               display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .modal { background: #fff; color: #111827; border-radius: 14px; max-width: 460px; padding: 24px;
-             font-size: 16px; line-height: 1.55; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .55);
-             border-top: 4px solid #991b1b; }
-    .modal .mark { width: 40px; height: 40px; margin-bottom: 12px; }
-    .modal .mark svg { width: 22px; height: 22px; }
-    .modal h2 { margin: 0 0 8px; font-size: 20px; font-weight: 650; letter-spacing: -.015em; color: #991b1b; }
-    .modal p { margin: 0 0 12px; }
-    .modal .row { margin-top: 16px; }
-    .modal button { min-height: 44px; font-size: 15px; }
+    /* The "do not type here" dialog. */
+    .overlay { pointer-events: auto; position: absolute; inset: 0;
+               background: rgba(8, 12, 24, .62); backdrop-filter: blur(3px);
+               display: flex; align-items: center; justify-content: center; padding: 20px;
+               animation: fade .2s ease; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .modal { background: var(--surface); color: var(--ink); border-radius: 22px; max-width: 440px; width: 100%;
+             padding: 28px 26px 24px; text-align: center;
+             font-size: 16px; line-height: 1.55; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .6);
+             animation: pop .25s cubic-bezier(.2, .8, .2, 1); }
+    @keyframes pop { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
+    .modal .mark { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%;
+                   background: linear-gradient(160deg, #f0524a, #c41f1a); color: #fff;
+                   box-shadow: 0 0 0 8px var(--bad-bg); }
+    .modal .mark svg { width: 32px; height: 32px; }
+    .modal h2 { margin: 0 0 8px; font-size: 22px; font-weight: 750; letter-spacing: -.02em; color: var(--ink); }
+    .modal p { margin: 0 0 14px; color: var(--ink-2); }
+    .modal ul { text-align: left; background: var(--bad-bg); border: 1px solid var(--bad-line);
+                border-radius: 12px; padding: 12px 14px; }
+    .modal li::before { background: var(--bad-solid); }
+    .modal .row { margin-top: 18px; flex-direction: column; align-items: stretch; gap: 8px; }
+    .modal button { min-height: 46px; font-size: 15px; justify-content: center; }
+    .modal button:not(.primary) { box-shadow: none; color: var(--muted); }
   `;
 
   // A warning triangle, drawn rather than taken from the emoji font: emoji render differently on
@@ -161,9 +212,19 @@
     return shadow.querySelector('.layer');
   }
 
+  let bannerLevel = null;
+  let bannerDismissed = false;
   function showBanner() {
-    if (bannerEl || !result || trusted || inFrame) return;   // the page, not the frame, owns the banner
+    if (!result || trusted || inFrame || bannerDismissed) return;   // the page, not the frame, owns the banner
+    // The first banner is drawn from the address alone. Once the page has loaded, its title and
+    // login form can make the verdict worse ("DBS iBanking" above a PIN box), and then the yellow
+    // banner is redrawn red. It is never quietly downgraded, and never brought back once dismissed.
+    if (bannerEl) {
+      if (result.level !== 'block' || bannerLevel === 'block') return;
+      bannerEl.remove(); bannerEl = null;
+    }
     const danger = result.level === 'block';
+    bannerLevel = result.level;
     const reasons = el('ul');
     result.reasons.slice(0, 3).forEach((r) => reasons.append(el('li', { textContent: r.text })));
     const actions = el('div', { className: 'row' });
@@ -182,7 +243,7 @@
     const leave = el('button', { type: 'button', textContent: t('banner.leave') });
     leave.addEventListener('click', () => { leavePage(); });
     const close = el('button', { type: 'button', className: 'x', textContent: t('banner.dismiss') });
-    close.addEventListener('click', () => { bannerEl.remove(); bannerEl = null; });
+    close.addEventListener('click', () => { bannerDismissed = true; bannerEl.remove(); bannerEl = null; });
     actions.append(leave, trust, close);
 
     bannerEl = el('div', { className: 'banner' + (danger ? ' danger' : ''), role: 'alert' },
@@ -293,9 +354,10 @@
     badge.title = t('link.badge', { reason: r.reason });
     badge.setAttribute('role', 'img');
     badge.setAttribute('aria-label', badge.title);
-    badge.style.cssText = 'display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;' +
-      'border-radius:50%;color:#fff;cursor:help;font:700 11px/1 system-ui,sans-serif;' +
-      'vertical-align:text-bottom;background:' + (danger ? '#b91c1c' : '#b45309');
+    badge.style.cssText = 'display:inline-grid;place-items:center;width:17px;height:17px;margin-left:5px;' +
+      'border-radius:50%;color:#fff;cursor:help;font:800 11px/1 system-ui,sans-serif;' +
+      'box-shadow:0 0 0 2px #fff,0 1px 3px rgba(0,0,0,.3);' +
+      'vertical-align:text-bottom;background:' + (danger ? '#dc2626' : '#d97706');
     a.insertAdjacentElement('afterend', badge);
   }
 

@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/madlyhayhay/sg-phishguard/actions/workflows/tests.yml/badge.svg)](https://github.com/madlyhayhay/sg-phishguard/actions/workflows/tests.yml)
 
-A Chrome (Manifest V3) extension that **stops you before you enter a suspicious website**. It is built for everyday Singapore users and focuses on scams common here: fake DBS/POSB/OCBC/UOB pages, SingPass and CorpPass phishing, IRAS and CPF "refunds", SingPost and Ninja Van parcel messages, ERP/LTA fines, Carousell payment links, fake jobs, crypto "guaranteed returns" and more.
+A Chrome (Manifest V3) extension that **stops you before you enter a suspicious website**. It is built for everyday Singapore users and focuses on scams common here: fake DBS/POSB/OCBC/UOB pages, SingPass and CorpPass phishing, IRAS and CPF "refunds", SingPost and Ninja Van parcel messages, ERP/LTA fines, Carousell payment links, fake jobs, crypto "guaranteed returns" and more. It also knows the global services people here use every day (Microsoft, Apple, Google, PayPal, Facebook, Instagram, WhatsApp, Telegram, Roblox, the crypto exchanges), which is what most of the phishing in the public feeds imitates.
 
 Defensive use only. Plain JavaScript, HTML and CSS. No build step, no dependencies, no remote code, no analytics.
 
@@ -53,9 +53,9 @@ No build step. After editing any file, press the reload arrow on the extension c
 node tests/run-tests.js
 ```
 
-Needs Node 18+ and nothing else. It runs helper unit tests, checks that every rule has a translation in all three languages, then scores a corpus of 99 URLs (54 legitimate sites, 45 fake lookalikes and scam patterns) and prints precision, recall and false positives.
+Needs Node 18+ and nothing else. It runs helper unit tests, checks that every rule has a translation in all three languages, checks page-content cases (a shop checkout that lists PayNow, a login page with "Sign in with Google" buttons, a fake Microsoft sign-in, a form posting passwords elsewhere), then scores a corpus of 132 URLs (76 legitimate sites, 56 fake lookalikes and scam patterns) and prints precision, recall and false positives. Twenty-two of the legitimate sites are real domains an earlier engine blocked outright; eleven of the scams are shaped like live OpenPhish entries for global brands.
 
-Latest run: 99/99 corpus cases correct, 0 false positives on the 54 legitimate URLs, 45/45 scams flagged, 36/36 of the "should fully block" cases blocked.
+Latest run: 132/132 corpus cases correct, 0 false positives on the 76 legitimate URLs, 56/56 scams flagged, 43/43 of the "should fully block" cases blocked.
 
 **The corpus alone cannot tell you the false-positive rate**, because it is hand-written and the weights were tuned against it. Two further checks can:
 
@@ -92,7 +92,30 @@ node tools/fp-audit.js path/to/top-1m.csv 150000
 
 Scores real-world domains offline (one domain per line, or `rank,domain` as in the [Cisco Umbrella](https://s3-us-west-1.amazonaws.com/umbrella-static/top-1m.csv.zip) or [Tranco](https://tranco-list.eu/) lists; nothing is downloaded or contacted). It exits non-zero if any real domain reaches the block tier.
 
-Latest run over **149,892 real domains: 0 blocks, 63 warnings (0.042%)**. The warnings are link shorteners (expected -- the spec treats them as a medium risk), brand assets on cloud storage, brand domains in countries not on our list, and a few very long machine-generated hostnames. An earlier version of the engine blocked 55 of these same domains, including `citrix.com`, `grok.com` and Shopee's own regional sites; those are now regression tests.
+Latest run, over the **Tranco top 1,000,000 (December 2026)**:
+
+| | Top 200,000 | Top 1,000,000 |
+|---|---|---|
+| Full-page blocks, v1.3 | 61 | 325 |
+| Full-page blocks, now | **0** | **23** |
+| Yellow warnings, now | 164 (0.08%) | 1,027 (0.10%) |
+
+v1.3 blocked Maybank Malaysia (as a MariBank typo), China CITIC Bank, Medibank, the Hong Kong and Bangladesh police, Shopee's own regional sites, and `dhl24.com.pl`, the real DHL Poland site, which was also on the bundled blocklist, so Chrome refused to load it at all. All of those are now regression tests. The 23 blocks left in the top million are almost all scam-shaped names (`microsoft-support.net`, `microsoft-update.com`, `instagram-help.com`, `lnstagram-help.com`, `steam-account.ru`) or casino domains on cheap TLDs, which the top-million list contains too. Most of the warnings were already there in v1.3: a cheap TLD plus a random-looking name (`melbet-414530.top`), or punycode on a cheap TLD. The new ones are a global brand's name on another country's domain (`microsoft.de`, `roblox.com.bo`). Brands own most of those and redirect them straight to the real site, but the same pattern is common in phishing.
+
+```bash
+node tools/recall-audit.js openphish.txt phishing-domains-ACTIVE.txt
+```
+
+The other half: how much real phishing the heuristics notice on their own, with every list switched off, as they would on the day a scam site is new. Latest run:
+
+| Heuristics only | v1.3 | now |
+|---|---|---|
+| OpenPhish feed (300 live URLs): warned or blocked | 54% | **65%** |
+| OpenPhish feed: blocked outright | 1% | **5%** |
+| Phishing.Database (20,000 sampled domains): warned or blocked | 6% | **12%** |
+| Phishing.Database: blocked outright | 0.2% | **4%** |
+
+Most of the gain is the global brands. The rest are mostly clean-looking names with no brand in the address, which only the page content (a brand's title above a password box) or the lists can expose. Phishing.Database scores lower because it is judged as bare domains, with no path and no page. With the lists switched on, as they are by default, every entry on them is blocked outright.
 
 ## Blocking before the page loads
 
@@ -125,14 +148,17 @@ Other extensions report the same `ERR_BLOCKED_BY_CLIENT` error, so before showin
 Main signal families:
 
 - **Brand impersonation** (70 each, only the strongest per brand): brand keyword in the registered domain (`dbs-sg-login.com`) or subdomain (`dbs.secure-login.xyz`, `ocbc.com.sg.evil.top`), digit swaps (`d8s`), homoglyphs and punycode (`xn--`, Cyrillic lookalikes), typosquats, plus +20 when a government brand is imitated off `.gov.sg`.
-- **Two softer brand verdicts**, because a confident block on a site someone uses daily is worse than a missed warning. A bare brand name on a country-style domain we don't list (`citibank.com.br`) scores 45 rather than 70, since large brands own many country domains. That softening does not apply to government brands, which only ever use `.gov.sg`, nor when the host also carries a scam word or a suspicious TLD. A brand name under a cloud-storage or CDN provider (`lazada.obs.myhuaweicloud.com`) scores 40, since brands keep assets there; add a scam word (`dbs-login-verify.obs.myhuaweicloud.com`) and it is a block again.
-- **Typo matching is deliberately narrow.** The first letter must match and the lengths must be within one, because changing the first letter usually produces an unrelated real word (`saynow`/`paynow`, `karousell`/`carousell`). Official names under 6 letters are left to the keyword rules entirely: at that length a 2-edit distance also matches `citrix.com` and `grok.com`. A near-miss spelling counts in a subdomain only on hosting providers, where whoever signed up chose that name (`citiibank-loggin.ondigitalocean.app`).
-- **Weak brand words** (`mom`, `lta`, `ica`, `m1`, `grab`, `nets`, `changi`) only count together with another scam signal (suspicious TLD or words like `login`, `verify`, `refund`) to avoid flagging ordinary sites.
-- **Generic**: IP host, `@` in the URL, no HTTPS, suspicious TLDs, free hosting, `data:`/`javascript:` URLs, hidden redirect parameters (the redirect target is scored too), urgent words, Telegram/WhatsApp links, shortened links (40, a yellow warning).
+- **How sure the match is decides block or warning.** The brand word is graded by how it sits in the name: a whole word among known affixes (`dbs-sg-login`) is a block; beside a word we don't know (`dbs-cardgame` is Dragon Ball Super, `hdb-egy` an Egyptian bank), at the edge of a longer word (`shopeefood`), or one letter off, it is a yellow "looks similar" warning (45) unless the host also carries a scam word, a suspicious TLD or free hosting; buried inside another word (`armyinform` contains "myinfo") it does not count at all without such a signal. A name exactly matching one brand is never also read as a misspelling of another (`maybank.com.my` is not a MariBank squat).
+- **Global brands** (Microsoft, Apple, Google, PayPal, Netflix, Facebook, Instagram, WhatsApp, Telegram, TikTok, LinkedIn, Roblox, Steam, Amazon, FedEx, DocuSign, Dropbox and the main crypto exchanges and wallets, marked `intl`) are most of what the public phishing feeds contain, so they are covered too, under a stricter rule. Their names appear in thousands of honest domains they don't own (`star-telegram.com` is a newspaper, `whats-on-netflix.com` a fan site), so beside other words they only count with a scam word or free hosting (`instagram-help.com`, `loggin-en-kucoin.pages.dev`). A bare name on another country's domain (`roblox.com.bo`), a misspelling (`facebok.com`) or a cheap TLD alone (`netflix.shop` is Netflix's real store) is a warning, and a lookalike letter with a scam word (`lnstagram-help.com`) is a block.
+- **Two softer brand verdicts**, because a confident block on a site someone uses daily is worse than a missed warning. A bare brand name on a country-style domain we don't list (`citibank.com.br`) scores 45 rather than 70, since large brands own many country domains. Government brands are only softened on another country's domain (`cpf.co.th` is a Thai company); on `.com` or any Singapore ending they stay a block. A brand name under a cloud-storage or CDN provider (`lazada.obs.myhuaweicloud.com`) scores 40, since brands keep assets there; add a scam word (`dbs-login-verify.obs.myhuaweicloud.com`) and it is a block again. Names under registry-controlled endings (`gov.hk`, `edu.bh`, `ac.uk`) are never read as brands at all.
+- **Typo matching is deliberately narrow.** The first letter must match and the lengths must be within one, because changing the first letter usually produces an unrelated real word (`saynow`/`paynow`, `karousell`/`carousell`). A doubled or swapped letter (`dbss`, `maybnak`) is a squat at any length; any other single edit only counts for names of 8+ letters, and two edits only with a scam signal. Measured against the Tranco top 1M, the older, looser rule blocked `medibank.com.au`, `citicbank.com`, `sunpass.com`, `connpass.com` and `playnow.com`. A cheap TLD does not make a misspelling more suspicious (`shoper.one`); a scam word or free hosting does (`citiibank-loggin.ondigitalocean.app`).
+- **Weak brand words** (`mom`, `lta`, `ica`, `m1`, `grab`, `nets`, `changi`, `office`, `outlook`, `google`, `steam`) only count as whole words and together with another scam signal (suspicious TLD or words like `login`, `verify`, `refund`) to avoid flagging ordinary sites.
+- **Generic**: IP host, `@` in the URL, no HTTPS, suspicious TLDs, free hosting (website builders, IPFS gateways, tunnels and dynamic-DNS names), `data:`/`javascript:` URLs, hidden redirect parameters (the redirect target is scored too), a brand-looking `com`/`net` label in front of the real domain (`paypal.com.account-check.net`), urgent words, Telegram/WhatsApp links, shortened links (40, a yellow warning).
+- **Hacked-site paths** (40): an HTML or PHP page inside a site's system folders (`/wp-includes/…/e-file.html`, `/.well-known/acme-challenge/…/Login.html`), where phishing kits are dropped after a break-in. Nobody navigates there honestly.
 - **Shape rules** (long URL, many subdomains, many hyphens, random-looking name, year or number in the name) share a 35-point cap, so they cannot raise a warning on their own. Real content-delivery hostnames trip several at once, so they need a brand, theme or list signal to matter. They are skipped entirely on cloud providers and on non-Latin (punycode) domains, whose names are machine-generated.
-- **Non-Latin addresses**: punycode alone is only 25, because an IDN is perfectly normal for anyone not writing in Latin script. Latin letters *mixed* with another script inside one name adds 45, and a decoded lookalike of a brand still scores 80.
+- **Non-Latin addresses**: punycode alone is only 25, because an IDN is perfectly normal for anyone not writing in Latin script. Latin letters mixed with Cyrillic, Greek or Armenian inside one name adds 45 (those alphabets contain Latin lookalikes; Latin beside Japanese or Thai is ordinary), and a decoded lookalike of a brand still scores 80.
 - **Singapore scam themes** in the URL (parcel, ERP/toll, IRAS refund, CPF payout, SingPass, account locked, PayNow, Carousell, fake jobs, investment, SP Group, COE/LTA, Shopee/Lazada/Grab vouchers).
-- **Page content** (only when the page has a login/payment form): a brand name shown on a non-official site, and pressure phrases like "enter your OTP".
+- **Page content** (only when the page has a login/payment form). The page *title* naming a brand above a password box, off that brand's site, is 45 on its own: phishing kits copy the real title. In the body, the brand only counts right beside login wording ("Log in to DBS iBanking"), because a shop's checkout lists "PayNow" among its payment methods and half the web's login pages say "Sign in with Google" (brands marked `sso` are judged on the title only). Also: a password form that posts to a different website (20), a password box on a free website builder (20), and pressure phrases like "enter your OTP". When the loaded page makes the verdict worse than the address alone did, the yellow banner is redrawn red.
 - **Threat lists**: exact URL match (90), host match (60), or a match on the bundled/brand-filtered Singapore list (100, blocked outright).
 
 ## Add a brand
@@ -148,8 +174,10 @@ Edit `data/brands.json` and append to `brands`:
 - `weakKeywords`: short or common words (only flagged with another scam signal).
 - `domains`: official domains. The first one is shown to the user. Subdomains are covered automatically.
 - `gov: true`: also explain that Singapore government sites end in `.gov.sg`.
-- `benign`: ordinary words that look like a typo of the brand (`carousel` for Carousell, `compass` for CorpPass).
-- `brandExempt` (top level, not per brand): registrable domains that contain a brand word honestly. Vietcombank calls its own app "digibank"; tranche.finance has a "dbs" subdomain. Listing a domain there turns brand matching off for it and changes nothing else.
+- `intl: true`: a global brand, judged by the stricter rule above (its name beside other words needs a scam signal, and its name in a page path is ignored).
+- `sso: true`: the brand appears on other sites' login pages as a "Sign in with …" button, so a page is matched to it by its title only.
+- `benign`: ordinary words that look like a typo of the brand (`carousel` for Carousell, `compass` for CorpPass, `signpost` for SingPost).
+- `brandExempt` (top level, not per brand): registrable domains that contain a brand word honestly. Vietcombank calls its own app "digibank"; tranche.finance has a "dbs" subdomain. Listing a domain there turns brand matching off for it and changes nothing else. This is also where a brand's *user-content* platforms go (`sharepoint.com`, `amazonaws.com`, `live.com`): listing those as official would switch off the phishing lists for every page anyone hosts there.
 - `requires`: a second word the host must also contain before any match counts. `govsg` uses `["sg", "singapore"]`, so `gov` on its own cannot flag another country's government site (`gov.teams.microsoft.us`).
 
 Two top-level lists in the same file matter here. `reputable` holds sites where path-based rules are skipped (search engines, news). `infra` holds cloud storage, CDN and analytics providers, and is what turns a brand-in-subdomain block into a warning.
@@ -221,19 +249,26 @@ re-runs the scoring tests before committing.
 
 ## How it looks
 
-The palette is fixed in `shared/ui.css` as custom properties and is the one thing deliberately left
-alone. Everything else follows three rules:
+The design system lives in `shared/ui.css` as custom properties, written twice: a light theme and a
+dark one designed alongside it, not inverted. It follows four rules:
 
-- **A type scale, not one size.** Six steps from 13px to 34px. Section labels are small, uppercase and
+- **Colour means something or it isn't used.** Shield blue is the product and its actions. Green,
+  amber and red are safe, careful and danger, and nothing else. The popup takes the colour of its
+  verdict as a whole (`body[data-level]`), so the answer is visible before a word is read.
+- **A type scale, not one size.** Six steps from 13px to 36px. Section labels are small, uppercase and
   muted; the thing you are meant to read is the biggest thing on screen.
-- **Space and a hairline, not a box.** Sections are separated by a 1px rule and generous padding.
-  Nothing is a bordered card unless it is genuinely a raised panel.
-- **One primary action per screen.** The warning page has exactly one filled button. The popup has one.
-  Everything else is secondary or a plain link.
+- **Things that belong together sit on one card.** Soft cards on a tinted page; on/off choices are
+  switches with their explanation beside them; the protection level is three cards, since it is one
+  choice of three.
+- **One primary action per screen.** The warning page has exactly one filled button, and its escape
+  hatch is small grey text that needs a second click. The popup has one.
 
-Icons are inline SVG rather than emoji: emoji render differently on every platform and at small sizes
-they read as decoration. Dark mode is a full repaint of the tokens, not an inversion, and every
-interactive target is at least 32px with a visible focus ring.
+Icons are inline SVG or CSS masks rather than emoji: emoji render differently on every platform and
+at small sizes they read as decoration. No web fonts or remote assets are loaded, since a font
+request would tell a font server about every warning shown. The popup is kept under Chrome's 600px
+popup height in its fullest state. Every interactive target is at least 34px with a visible focus
+ring, the switches are real checkboxes underneath, and animations stop for anyone who has asked their
+system for reduced motion.
 
 ## Permissions and why
 
@@ -270,6 +305,8 @@ Not requested: `tabs`, `history`, `cookies`, `webRequest`, `scripting`, `clipboa
 - Inside a frame there is no banner and no link badges: those belong to the page as a whole. A risky frame is only called out once it asks for a password or card details, so a frame that is merely suspicious and asks for nothing passes without comment.
 - The dialog is not a focus trap yet. Tab can still reach the page behind it, and Escape only closes it once focus is inside.
 - Lookalike detection is tuned to the listed brands. Add others in `data/brands.json`.
+- **No heuristic catches every scam, and none can promise zero false alarms.** A brand-new scam site on a clean, ordinary-looking name with no brand in it (`if2bpo.com/monogram/filea/index.html`) looks like any other website until it is reported; only its page content (a brand's title above a password box) or a phishing list gives it away. That is why the daily lists are on by default: run on their own, the heuristics flag about two in three live OpenPhish URLs, and the lists cover the reported rest. In the other direction, a yellow warning still appears on a minority of real sites that share a brand's name (a regional storefront we don't list, a company whose acronym is DBS); "Trust this site" silences it for good.
+- Ambiguous brand mentions are deliberately a warning rather than a block. That keeps real sites usable, but it means a scam whose name is a brand beside an unremarkable word (`dbs-paylah2.com`) gets the yellow banner and the "Do not type here" dialog, not the full-page stop, unless something else about it is also wrong.
 - Whole-domain typo matching skips official names under 6 letters, so `dbs`, `uob`, `citi` and `posb` are caught by the keyword rules rather than by spelling distance.
 - A near-miss spelling in a subdomain of an ordinary company domain is not flagged (`api-payow.staging-technologies.com` scores 15). Catching it would also flag real services such as `saservices.dell.com`. Lookalikes on hosting providers, and in the registered domain itself, are still caught.
 - Brand assets on cloud storage get a yellow banner rather than silence, because phishing pages are hosted there too. That is a deliberate cost of 24 warnings across 150,000 real domains.
@@ -277,7 +314,7 @@ Not requested: `tabs`, `history`, `cookies`, `webRequest`, `scripting`, `clipboa
 - The bundled list is a snapshot (see `generated` in the file). The daily updates keep the OpenPhish and Phishing Army parts fresh; rebuild the bundle for the rest.
 - The on-device Phishing Army filter uses a fast keyword check, so it catches fewer typo-squats than the full build tool.
 - The report button opens `https://www.scamshield.gov.sg/`. If the official reporting page moves, change `REPORT_URL` in `popup/popup.js`.
-- Only Chrome/Chromium (Manifest V3) has been targeted. The scoring engine, the service worker and the content script are covered by the three test suites, but none of them is a browser: the popup, settings, warning and practice pages have not been opened in a live Chrome. Load it and walk through "Try it locally" before relying on it.
+- Only Chrome/Chromium (Manifest V3) has been targeted. `tests/browser-test.js` and `tools/screenshots.js` open every page in a real Chrome, but they cannot click through a real toolbar popup. Load it and walk through "Try it locally" before relying on it.
 - Practice-page lesson text is English only; the interface around it is translated.
 
 ## Try it locally
@@ -339,7 +376,8 @@ icons/
 tests/        run-tests.js (scoring), smoke-worker.js (service worker), smoke-content.js (page +
               frame behaviour), demo/ (two harmless pages to try it on)
 tools/        update-blocklist.js (rebuild the bundled list), build-dnr.js (rules Chrome enforces),
-              fp-audit.js (measure false positives against real domains)
+              fp-audit.js (measure false positives against real domains),
+              recall-audit.js (measure detection against real phishing lists)
 data/         brands.json, rules.json, never-block.json (what a feed may never block),
               sg-blocklist.json, dnr-rules.json
 ```
