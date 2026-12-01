@@ -6,6 +6,7 @@
     linkBadges: true,
     scoreLocal: false,          // also score localhost / private addresses (for testing)
     expandShorteners: false,    // optional: HEAD request to follow short links
+    domainAge: false,           // optional: ask RDAP how long ago a site's domain was registered
     feeds: { openphish: true, phishingarmy: true, phishdb: true },
     safeBrowsing: { enabled: false, apiKey: '' },
     allowlist: []
@@ -26,7 +27,7 @@
     const s = {};
     if (['low', 'medium', 'high'].includes(input.sensitivity)) s.sensitivity = input.sensitivity;
     if (['en', 'zh', 'ms'].includes(input.language)) s.language = input.language;
-    for (const k of ['linkBadges', 'scoreLocal', 'expandShorteners']) if (typeof input[k] === 'boolean') s[k] = input[k];
+    for (const k of ['linkBadges', 'scoreLocal', 'expandShorteners', 'domainAge']) if (typeof input[k] === 'boolean') s[k] = input[k];
     if (input.feeds && typeof input.feeds === 'object') {
       s.feeds = { openphish: !!input.feeds.openphish, phishingarmy: !!input.feeds.phishingarmy, phishdb: !!input.feeds.phishdb };
     }

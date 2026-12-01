@@ -264,7 +264,7 @@ const check = async (name, fn) => {
       await cdp.send('Target.closeTarget', { targetId });
     });
 
-    await check('the practice page lists all ten samples', async () => {
+    await check('the practice quiz lists all thirteen messages and marks an answer', async () => {
       const { targetId } = await cdp.send('Target.createTarget', {
         url: 'chrome-extension://' + extensionId + '/practice/practice.html'
       });
@@ -272,8 +272,29 @@ const check = async (name, fn) => {
       await cdp.send('Runtime.enable', {}, s);
       const n = await waitFor('practice samples', async () =>
         cdp.evaluate(s, 'document.querySelectorAll("#list .sample").length'));
-      if (n !== 10) throw new Error('expected 10 samples, found ' + n);
+      if (n !== 13) throw new Error('expected 13 messages, found ' + n);
+      const genuine = await cdp.evaluate(s, 'SAMPLES.filter(function (x) { return x.real; }).length');
+      if (genuine < 3) throw new Error('expected some genuine messages in the mix, found ' + genuine);
+      // The first message is a scam: answering "scam" must mark it right and open the answer.
+      await cdp.evaluate(s, 'document.querySelector("#list .sample .choice.scam").click()');
+      const marked = await waitFor('the answer to open', async () =>
+        cdp.evaluate(s, 'var c=document.querySelector("#list .sample"); c.classList.contains("is-right") && !c.querySelector(".answer").hidden'));
+      if (!marked) throw new Error('the first answer was not marked right');
       await cdp.send('Target.closeTarget', { targetId });
+    });
+
+    await check('installing opens the welcome page once, and it renders', async () => {
+      const { targetInfos } = await cdp.send('Target.getTargets');
+      const opened = targetInfos.filter((t) => t.type === 'page' && /\/welcome\/welcome\.html$/.test(t.url));
+      if (opened.length !== 1) throw new Error('expected one welcome tab after install, found ' + opened.length);
+      const s = await cdp.attach(opened[0].targetId);
+      await cdp.send('Runtime.enable', {}, s);
+      const title = await waitFor('the welcome text', async () => {
+        const t = await cdp.evaluate(s, 'document.querySelector("h1") ? document.querySelector("h1").textContent : ""');
+        return t && t !== 'welcome.title' ? t : null;
+      });
+      if (!title || /welcome\./.test(title)) throw new Error('welcome title not translated: ' + title);
+      await cdp.send('Target.closeTarget', { targetId: opened[0].targetId });
     });
 
     await check('the content script warns on a page that asks for a password', async () => {

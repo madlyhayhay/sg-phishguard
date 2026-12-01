@@ -397,7 +397,9 @@
     const r = await evaluate();
     if (!r || r.level === 'ok') return;
     showBanner();
-    // In a frame the modal covers the fake form, so show it before the user can click into it.
-    if (inFrame && hasForm) showFormModal(null);
+    // Cover the form before anyone can click into it: always in a frame (the fake box is the whole
+    // trick there), and on the page itself once its own form has made it dangerous. A page that is
+    // only worth a second look keeps the dialog for the moment someone actually reaches the field.
+    if (hasForm && (inFrame || r.level === 'block')) showFormModal(null);
   }
 })();

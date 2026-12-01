@@ -14,8 +14,12 @@ const http = require('http');
 const path = require('path');
 const { launch, findChrome, waitFor, sleep } = require('./chrome.js');
 
-const OUT = path.join(__dirname, '../docs/screenshots');
-const SCALE = 2;                       // capture at 2x so the images stay sharp when scaled down
+// --store writes the Chrome Web Store set instead: five 1280x800 screenshots at 1x (the store wants
+// exactly that size) and the 440x280 promo tile, into dist/store/.
+const STORE = process.argv.includes('--store');
+const OUT = STORE ? path.join(__dirname, '../dist/store') : path.join(__dirname, '../docs/screenshots');
+const SCALE = STORE ? 1 : 2;           // README images at 2x so they stay sharp when scaled down
+const size = (s) => (STORE ? { width: 1280, height: 800, fixed: true, dark: s.dark } : s);
 
 // A local stand-in for a scam page, so nothing on the real web is contacted.
 function startSite() {
@@ -102,14 +106,15 @@ async function openPage(cdp, url, before) {
         const t = await cdp.evaluate(session, 'document.body ? document.body.innerText : ""');
         return t && /DBS/.test(t) && t.includes('dbs-sg-login.example');
       });
-      await shot(cdp, session, 'warning.png', { width: 900, pad: 24 });
+      await shot(cdp, session, 'warning.png', size({ width: 900, pad: 24 }));
       // The same page in dark mode: the theme is a repaint of the tokens, not an inversion.
-      await shot(cdp, session, 'warning-dark.png', { width: 900, pad: 24, dark: true });
+      if (!STORE) await shot(cdp, session, 'warning-dark.png', { width: 900, pad: 24, dark: true });
       await cdp.send('Target.closeTarget', { targetId });
     }
 
     // 2. The popup. chrome.tabs.query is staged so it reports on a scam tab rather than itself.
-    {
+    // (Not in the store set: a 360px popup cannot fill a 1280x800 frame.)
+    if (!STORE) {
       const stage = `(() => {
         const fake = [{ id: 1, url: ${JSON.stringify(scam)}, active: true }];
         const patch = () => {
@@ -135,7 +140,7 @@ async function openPage(cdp, url, before) {
       await waitFor('the in-page banner', async () =>
         cdp.evaluate(session, '!!document.getElementById("sg-phishguard-root")'));
       await sleep(600);
-      await shot(cdp, session, 'banner.png', { width: 900, height: 620, fixed: true });
+      await shot(cdp, session, 'banner.png', size({ width: 900, height: 620, fixed: true }));
       await cdp.send('Target.closeTarget', { targetId });
     }
 
@@ -146,19 +151,38 @@ async function openPage(cdp, url, before) {
       await waitFor('the settings form', async () =>
         cdp.evaluate(session, 'document.querySelector("input[name=sens]:checked") ? 1 : 0'));
       await sleep(400);
-      await shot(cdp, session, 'settings.png', { width: 900, height: 880, fixed: true });
+      await shot(cdp, session, 'settings.png', size({ width: 900, height: 880, fixed: true }));
       await cdp.send('Target.closeTarget', { targetId });
     }
 
-    // 5. The practice page, with the first answer opened.
+    // 5. The practice quiz, with the first message answered.
     {
       const { targetId, session } = await openPage(cdp,
         'chrome-extension://' + extensionId + '/practice/practice.html');
       await waitFor('the samples', async () =>
         cdp.evaluate(session, 'document.querySelectorAll("#list .sample").length'));
-      await cdp.evaluate(session, 'document.querySelector("#list .sample button").click()');
+      await cdp.evaluate(session, 'document.querySelector("#list .sample .choice.scam").click()');
       await sleep(900);
-      await shot(cdp, session, 'practice.png', { width: 900, height: 880, fixed: true });
+      await shot(cdp, session, 'practice.png', size({ width: 900, height: 880, fixed: true }));
+      await cdp.send('Target.closeTarget', { targetId });
+    }
+
+    // 6. The welcome page a first install opens.
+    {
+      const { targetId, session } = await openPage(cdp,
+        'chrome-extension://' + extensionId + '/welcome/welcome.html');
+      await waitFor('the welcome text', async () =>
+        cdp.evaluate(session, 'document.querySelector("h1") && !/welcome\\./.test(document.querySelector("h1").textContent)'));
+      await sleep(400);
+      await shot(cdp, session, 'welcome.png', size({ width: 900, pad: 24 }));
+      await cdp.send('Target.closeTarget', { targetId });
+    }
+
+    // 7. The store's small promo tile, drawn from tools/store-tile.html.
+    if (STORE) {
+      const { targetId, session } = await openPage(cdp, require('url').pathToFileURL(path.join(__dirname, 'store-tile.html')).href);
+      await sleep(500);
+      await shot(cdp, session, 'promo-tile-440x280.png', { width: 440, height: 280, fixed: true });
       await cdp.send('Target.closeTarget', { targetId });
     }
   } finally {

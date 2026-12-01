@@ -23,6 +23,8 @@ const notifications = [];
 // A stand-in for the rule store Chrome keeps. updateX({removeRuleIds, addRules}) is the real shape.
 const dnr = { session: [], dynamic: [] };
 let permissionsGranted = false;
+const rdapCalls = [];
+const RDAP_AGE = { 'fresh-shop.example': 3, 'old-shop.example': 4000 };
 // Stands in for the files the daily refresh downloads. The real ones are far larger; the point
 // here is the pipeline, not the volume.
 const FAKE_FEEDS = {
@@ -78,6 +80,14 @@ const ctx = vm.createContext({
   // the worker only fetches packaged files in this harness; no network is available
   fetch: async (u) => {
     const rel = String(u).replace('chrome-extension://sgpg/', '');
+    // The optional domain-age lookup. Every call is recorded, so a test can prove none was made.
+    const rdap = String(u).match(/^https:\/\/rdap\.org\/domain\/(.+)$/);
+    if (rdap) {
+      rdapCalls.push(decodeURIComponent(rdap[1]));
+      const days = RDAP_AGE[decodeURIComponent(rdap[1])];
+      if (days == null) return { ok: false, json: async () => ({}) };
+      return { ok: true, json: async () => ({ events: [{ eventAction: 'registration', eventDate: new Date(Date.now() - days * 86400000).toISOString() }] }) };
+    }
     if (/^https?:/.test(u)) {
       if (FAKE_FEEDS[u] === undefined) throw new Error('unexpected network call: ' + u);
       return { ok: true, text: async () => FAKE_FEEDS[u] };
@@ -354,6 +364,42 @@ const check = async (name, fn) => {
     await new Promise((r) => setTimeout(r, 60));
     assert.ok(!hostsOf(dnr.session).includes('stale-host.example'));
     assert.ok(!(store.session.bypass || {})['stale-host.example'], 'the expired entry should be dropped');
+  });
+
+  await check('the domain-age lookup sends nothing unless it is switched on', async () => {
+    store.local.settings = { language: 'en' };
+    permissionsGranted = true;
+    rdapCalls.length = 0;
+    await ask({ type: 'analyze', url: 'https://fresh-shop.example/' });
+    assert.strictEqual(rdapCalls.length, 0, 'looked up ' + rdapCalls.join(', '));
+    permissionsGranted = false;
+  });
+
+  await check('switched on, a brand-new domain is looked up once and adds weight', async () => {
+    store.local.settings = { language: 'en', domainAge: true };
+    permissionsGranted = true;
+    rdapCalls.length = 0;
+    const r = await ask({ type: 'analyze', url: 'https://fresh-shop.example/cart' });
+    const young = r.res.reasons.find((x) => x.id === 'young_domain');
+    assert.ok(young, 'expected the young_domain reason, got ' + r.res.reasons.map((x) => x.id).join(','));
+    assert.match(young.text, /3 days ago/);
+    await ask({ type: 'analyze', url: 'https://fresh-shop.example/checkout' });
+    assert.deepStrictEqual(rdapCalls, ['fresh-shop.example'], 'a second visit should come from the cache');
+    const old = await ask({ type: 'analyze', url: 'https://old-shop.example/' });
+    assert.ok(!old.res.reasons.some((x) => x.id === 'young_domain'), 'an 11-year-old domain is not young');
+    store.local.settings = { language: 'en' };
+    permissionsGranted = false;
+  });
+
+  await check('official and trusted sites are never looked up', async () => {
+    store.local.settings = { language: 'en', domainAge: true, allowlist: ['my-intranet.example'] };
+    permissionsGranted = true;
+    rdapCalls.length = 0;
+    await ask({ type: 'analyze', url: 'https://www.dbs.com.sg/' });
+    await ask({ type: 'analyze', url: 'https://my-intranet.example/' });
+    assert.strictEqual(rdapCalls.length, 0, 'looked up ' + rdapCalls.join(', '));
+    store.local.settings = { language: 'en' };
+    permissionsGranted = false;
   });
 
   console.log(failures ? `\n${failures} FAILURE(S)` : '\nAll smoke checks passed');

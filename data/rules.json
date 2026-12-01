@@ -225,6 +225,13 @@
       "reason": "This website is on a public list of around 390,000 known phishing sites."
     },
     {
+      "id": "young_domain",
+      "type": "builtin",
+      "weight": 30,
+      "max_days": 30,
+      "reason": "This website's address was registered only {days} days ago. Scam sites rarely last long, so most of them are brand new."
+    },
+    {
       "id": "safe_browsing",
       "type": "builtin",
       "weight": 90,

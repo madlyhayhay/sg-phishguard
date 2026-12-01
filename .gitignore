@@ -1,5 +1,6 @@
-# Build artifacts
+# Build artifacts (tools/package.js and tools/screenshots.js --store write here)
 *.zip
+dist/
 
 # Local scratch
 preview/

@@ -107,6 +107,12 @@ check('filterBrandHosts keeps brand lookalikes only', () => {
   const out = PG.filterBrandHosts(['dbs-sg-login.com', 'd8s-bank.com', 'example.org', 'dbs.com.sg', 'news.gov.uk'], brands, rules, true);
   assert.deepStrictEqual(out.sort(), ['d8s-bank.com', 'dbs-sg-login.com']);
 });
+check('the bundled list stays Singapore-focused: global-brand fakes are left to the big list', () => {
+  for (const fast of [true, false]) {
+    const out = PG.filterBrandHosts(['paypal-login-verify.xyz', 'instagram-help.com', 'singpass-verify.top'], brands, rules, fast);
+    assert.deepStrictEqual(out, ['singpass-verify.top'], 'fast=' + fast);
+  }
+});
 check('scoreText flags SG scam wording', () => {
   assert.ok(PG.scoreText('Your parcel delivery failed. Pay redelivery fee. Reply with your OTP urgently', rules).score >= 40);
   assert.ok(PG.scoreText('See you at lunch tomorrow!', rules).score === 0);
@@ -152,6 +158,24 @@ check('a password page on a free website builder is noted, and adds up', () => {
   assert.ok(r.level !== 'ok', 'scored ' + r.score);
 });
 
+// ---------- domain age (the optional RDAP lookup) ----------
+check('registration age is read from an RDAP answer', () => {
+  const now = Date.parse('2026-12-01T00:00:00Z');
+  const rdap = { events: [{ eventAction: 'last changed', eventDate: '2026-11-30T00:00:00Z' },
+    { eventAction: 'registration', eventDate: '2026-11-24T08:00:00Z' }] };
+  assert.strictEqual(PG.registrationAgeDays(rdap, now), 6);
+  assert.strictEqual(PG.registrationAgeDays({ events: [] }, now), null);
+  assert.strictEqual(PG.registrationAgeDays({ events: [{ eventAction: 'registration', eventDate: 'soon' }] }, now), null);
+  assert.strictEqual(PG.registrationAgeDays(null, now), null);
+});
+check('a brand-new domain adds weight but is not a warning by itself', () => {
+  const young = [{ id: 'young_domain', params: { days: 3 } }];
+  const plain = run('https://kopibeans.example/', { extraHits: young });
+  assert.ok(plain.score < 40, 'a new shop on its own should stay quiet, scored ' + plain.score);
+  const page = { title: 'DBS iBanking', text: 'User ID PIN', hasLogin: true };
+  assert.strictEqual(run('https://secure-portal.example/', { page, extraHits: young }).level, 'block');
+});
+
 // ---------- global brands: a name alone is not an accusation ----------
 check('global brand names in honest third-party domains are left alone', () => {
   for (const h of ['star-telegram.com', 'whats-on-netflix.com', 'python-telegram-bot.org', 'telegram.com',
@@ -162,14 +186,19 @@ check('global brand names in honest third-party domains are left alone', () => {
   }
 });
 check('an ambiguous brand mention is a warning, not a block', () => {
-  // Real sites the old engine blocked. A short acronym beside an unknown word (Dragon Ball Super)
-  // or a bare weak word with only a cheap TLD against it stays worth a second look, no more.
-  for (const h of ['www.dbs-cardgame.com', 'mom.life', 'uob-bh.com', 'hdb-egy.com', 'cpf.co.th']) {
+  // A bare weak word with only a cheap TLD against it, a government acronym on another country's
+  // domain, a brand name glued into a longer word: worth a second look, no more.
+  for (const h of ['mom.life', 'cpf.co.th', 'shopeesz.com', 'healthhublevitr.com']) {
     assert.strictEqual(run('https://' + h + '/').level, 'warn', h);
   }
 });
+check('a Singapore brand beside any word still blocks: that shape is what the feeds are full of', () => {
+  for (const h of ['dhl-redelivery.com', 'dbs-click.com', 'dbs-ssl.com', 'alerts-dbs.com', 'dhl-express-international.com', 'digibank-by-dbs.com']) {
+    assert.strictEqual(run('https://' + h + '/').level, 'block', h);
+  }
+});
 check('a global brand name on another country\'s domain is a warning, not a block', () => {
-  for (const h of ['roblox.com.bo', 'facebook.de', 'paypal.it']) assert.strictEqual(run('https://' + h + '/').level, 'warn', h);
+  for (const h of ['roblox.com.bo', 'facebook.de', 'netflix.de']) assert.strictEqual(run('https://' + h + '/').level, 'warn', h);
 });
 
 check('brand assets on a CDN warn instead of blocking', () => {
@@ -266,7 +295,9 @@ const SAFE = [
   'https://www.dhi-roma.it/',             // "dhi" read as DHL through an l/i swap
   'https://armyinform.com.ua/',           // contains "myinfo"
   'https://xn--line-jb1gh65fv8fqx3b2p7b.com/', // Latin beside Japanese, not a lookalike
-  'https://www.securetrustbank.com/'
+  'https://www.securetrustbank.com/',
+  'https://www.dbs-cardgame.com/',        // Dragon Ball Super (brandExempt)
+  'https://hdb-egy.com/'                  // Housing & Development Bank, Egypt (brandExempt)
 ];
 const SCAM = [
   ['http://dbs-sg-login.com/verify', 'block'],

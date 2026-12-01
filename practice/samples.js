@@ -1,5 +1,7 @@
-/* Practice scam samples. Every address uses the reserved ".example" domain (RFC 2606) or is shown
- * as text only. Nothing here is rendered as a link, so nothing can be clicked or loaded.
+/* Practice messages: mostly scams, plus a few genuine ones (real: true), so the page teaches what a
+ * real message looks like as well as a fake one. Every scam address uses the reserved ".example"
+ * domain (RFC 2606); the genuine ones name the organisation's real site. Nothing here is rendered
+ * as a link, so nothing can be clicked or loaded.
  *
  * The messages themselves stay in English because that is how they actually arrive in Singapore,
  * whatever language the person reading them speaks. The explanations are translated, since those
@@ -64,6 +66,28 @@ const SAMPLES = [
     ]
   },
   {
+    real: true,
+    channel: "SMS",
+    from: "DBS",
+    text: "DBS: Your OTP for a card payment of SGD 42.90 to GRAB*SG is 483920. It expires in 5 min. Never share your OTP with anyone, including DBS staff. Did not make this payment? Call the number on the back of your card.",
+    url: null,
+    lessons: [
+      "There is no link. A real one-time PIN message gives you a code and asks you to do nothing else.",
+      "It tells you never to share the code, which is exactly what a scammer needs you to do.",
+      "It only makes sense if you are paying for something right now. An OTP you did not ask for means someone is trying to use your account: do not share it, and call your bank on the number printed on your card."
+    ],
+    lessons_zh: [
+      "信息里没有链接。真正的一次性密码短信只给您一个验证码，不会要求您做任何其他事。",
+      "它提醒您绝不要把验证码告诉任何人，而这正是骗子最想让您做的事。",
+      "只有在您正在付款时收到才合理。如果您没有要求却收到一次性密码，说明有人正试图使用您的账户：不要透露它，并拨打您卡背面的号码联系银行。"
+    ],
+    lessons_ms: [
+      "Tiada pautan. Mesej PIN sekali guna yang sebenar hanya memberi anda kod dan tidak meminta anda melakukan apa-apa lagi.",
+      "Ia mengingatkan anda supaya jangan sekali-kali berkongsi kod itu, iaitu perkara yang paling diingini oleh penipu.",
+      "Ia hanya masuk akal jika anda sedang membuat pembayaran. OTP yang anda tidak minta bermakna seseorang cuba menggunakan akaun anda: jangan kongsikannya, dan hubungi bank anda menggunakan nombor di belakang kad anda."
+    ]
+  },
+  {
     channel: "SMS",
     from: "DBS-ALERT",
     text: "DBS Alert: Your account has been locked due to unusual activity. Verify your identity now to unlock it.",
@@ -97,6 +121,28 @@ const SAMPLES = [
     lessons_ms: [
       "SingPass hanya wujud di singpass.gov.sg.",
       "SingPass tidak akan luput atau menggantung akaun anda melalui mesej berpautan."
+    ]
+  },
+  {
+    real: true,
+    channel: "SMS",
+    from: "SingPost",
+    text: "SingPost: Your item RR123456785SG was delivered to your letterbox on 28 Nov. Track your items at singpost.com. SingPost will never ask you to pay or update your address by SMS.",
+    url: "https://www.singpost.com/track-items",
+    lessons: [
+      "The address is singpost.com, SingPost's real website, written out in full.",
+      "It only tells you something. There is no fee, no deadline and nothing to fill in.",
+      "Even when a message is genuine, the safest habit is to open the app or type the address yourself rather than tap a link."
+    ],
+    lessons_zh: [
+      "网址是 singpost.com，即新加坡邮政真正的网站，而且完整写出。",
+      "它只是通知您，没有费用、没有期限，也不需要填写任何资料。",
+      "即使信息是真的，最安全的习惯仍是自己打开应用程序或输入网址，而不是点击链接。"
+    ],
+    lessons_ms: [
+      "Alamatnya ialah singpost.com, laman web sebenar SingPost, ditulis dengan lengkap.",
+      "Ia hanya memberitahu anda sesuatu. Tiada bayaran, tiada tarikh akhir dan tiada apa-apa untuk diisi.",
+      "Walaupun mesej itu tulen, tabiat paling selamat ialah membuka aplikasi atau menaip alamat sendiri, bukannya menekan pautan."
     ]
   },
   {
@@ -136,6 +182,28 @@ const SAMPLES = [
       "Nombor tidak dikenali, kod negara asing, dan kerja yang membayar banyak untuk tugas mudah.",
       "Penipuan ini bermula dengan bayaran kecil, kemudian meminta anda \"tambah nilai\" jumlah yang lebih besar.",
       "Majikan sebenar tidak mengambil pekerja melalui kumpulan Telegram."
+    ]
+  },
+  {
+    real: true,
+    channel: "SMS",
+    from: "gov.sg",
+    text: "IRAS: Your Notice of Assessment for Year of Assessment 2026 is ready. Log in to myTax Portal at mytax.iras.gov.sg to view it. IRAS will not ask for your bank details or payment by SMS.",
+    url: "https://mytax.iras.gov.sg/",
+    lessons: [
+      "It comes from the gov.sg sender name, which only Singapore government agencies can send from.",
+      "The address ends in .gov.sg, which only the government can register.",
+      "It asks you to log in to read a notice, not to pay, claim a refund or reply with your details."
+    ],
+    lessons_zh: [
+      "它来自 gov.sg 发送者名称，只有新加坡政府机构才能使用这个名称发送短信。",
+      "网址以 .gov.sg 结尾，只有政府才能注册这类网址。",
+      "它只是请您登录查看通知，而不是要求付款、领取退款或回复个人资料。"
+    ],
+    lessons_ms: [
+      "Ia datang daripada nama penghantar gov.sg, yang hanya boleh digunakan oleh agensi kerajaan Singapura.",
+      "Alamatnya berakhir dengan .gov.sg, yang hanya boleh didaftarkan oleh kerajaan.",
+      "Ia meminta anda log masuk untuk membaca notis, bukan untuk membayar, menuntut bayaran balik atau membalas dengan butiran anda."
     ]
   },
   {

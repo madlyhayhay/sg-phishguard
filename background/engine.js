@@ -257,7 +257,8 @@
 
   // Second-level labels that only a registry can hand out: a bank acronym under gov.bd, edu.bh or
   // ac.uk is the name of a ministry or a university, not a squat anyone could register.
-  const RESTRICTED_SUFFIX = /^((gov|edu|ac|mil|govt|gob|gouv|go|int)\.[a-z]{2}|gov|edu|mil|int)$/;
+  // or.jp, or.kr, or.th and or.id are only issued to registered organisations, so they count too.
+  const RESTRICTED_SUFFIX = /^((gov|edu|ac|mil|govt|gob|gouv|go|int)\.[a-z]{2}|or\.(jp|kr|th|id)|gov|edu|mil|int)$/;
 
   function hostBrandMatches(ctx, data, affixes, scamAffixes) {
     const { parts } = ctx;
@@ -316,9 +317,12 @@
             if (ctx.suspiciousTld) return m === 'inner' ? null : 'soft';
             return bare && where === 'domain' ? where : null;
           }
-          if (m === 'exact') return where;
+          // A Singapore brand as a whole word beside anything (dbs-click, dhl-redelivery) blocks: in
+          // the live feeds that shape is overwhelmingly phishing, and the few honest sites with it
+          // (dbs-cardgame.com is Dragon Ball Super) are listed in brandExempt instead.
+          if (m === 'exact' || m === 'mixed') return where;
           if (m === 'inner') return strong ? where : null;
-          return upgrade ? where : 'soft';                    // mixed or edge
+          return upgrade ? where : 'soft';                    // edge: shopeefood, wspgroup
         };
         // A deliberately swapped letter or digit is itself a sign of intent, so a lookalike of a
         // Singapore brand needs less help than a plain mention.
@@ -693,6 +697,16 @@
     return finish({ brand: brandInfo(bestBrand), registrable: parts.registrable });
   }
 
+  // How many whole days ago a domain was registered, from an RDAP answer (RFC 9083): the date on
+  // its "registration" event. null when the answer does not say.
+  function registrationAgeDays(rdap, now) {
+    const ev = ((rdap && rdap.events) || []).find((e) => e && e.eventAction === 'registration' && e.eventDate);
+    if (!ev) return null;
+    const t = Date.parse(ev.eventDate);
+    if (!isFinite(t) || t > (now || Date.now()) + 86400000) return null;   // unparseable or in the future
+    return Math.max(0, Math.floor(((now || Date.now()) - t) / 86400000));
+  }
+
   // A big downloaded list is split into 64 shards so the service worker only ever loads the slice
   // that could contain the host in front of it. Build and runtime must agree, so it lives here.
   const SHARDS = 64;
@@ -732,8 +746,14 @@
 
   // Picks hosts out of a big phishing-domain list that imitate one of our brands.
   // fast=true uses a cheap keyword prefilter (for the browser); fast=false runs every host through analyze (for the build tool).
+  // Global (intl) brands are left out on purpose. The bundled list is the small Singapore list that
+  // Chrome enforces before a request is sent; with the global brands in, one rebuild grew it from
+  // ~640 hosts to over 15,000. Global phishing is still blocked through the full Phishing.Database
+  // list (on by default) and the heuristics.
   function filterBrandHosts(hosts, data, rulesData, fast) {
-    const kws = [...new Set(data.brands.flatMap((b) => (b.keywords || []).concat(b.weakKeywords || [])))].filter((k) => k !== 'gov' && k.length >= 3);
+    const local = data.brands.filter((b) => !b.intl);
+    const intlIds = new Set(data.brands.filter((b) => b.intl).map((b) => b.id));
+    const kws = [...new Set(local.flatMap((b) => (b.keywords || []).concat(b.weakKeywords || [])))].filter((k) => k !== 'gov' && k.length >= 3);
     const BR = ['brand_in_domain', 'brand_in_subdomain', 'digit_swap', 'homoglyph_brand', 'typosquat'];
     const out = [];
     for (const h of hosts) {
@@ -744,7 +764,7 @@
         if (!kws.some((k) => c.includes(k) || l.includes(k)) && !h.includes('xn--')) continue;
       }
       const r = analyze('https://' + h + '/', { brands: data, rules: rulesData, sensitivity: 'medium' });
-      if (r.official || !r.brand || r.brand.id === 'govsg' && !/gov-?sg/.test(h)) continue;
+      if (r.official || !r.brand || intlIds.has(r.brand.id) || r.brand.id === 'govsg' && !/gov-?sg/.test(h)) continue;
       if (r.reasons.some((x) => BR.includes(x.id))) out.push(h);
     }
     return out;
@@ -764,5 +784,5 @@
     return { score: sum, hits };
   }
 
-  return { shardOf, hostChain, filterNeverBlock, SHARDS, filterBrandHosts, scoreText, analyze, levenshtein, punyDecode, fold, parseHost, entropy, normUrl, fmt, thresholdsFor, hostMatches, DEFAULT_THRESHOLDS };
+  return { shardOf, hostChain, filterNeverBlock, SHARDS, filterBrandHosts, scoreText, analyze, levenshtein, punyDecode, fold, parseHost, entropy, normUrl, fmt, thresholdsFor, hostMatches, registrationAgeDays, DEFAULT_THRESHOLDS };
 });

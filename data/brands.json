@@ -87,7 +87,35 @@
     "reset",
     "new",
     "promo",
-    "gift"
+    "gift",
+    "express",
+    "redelivery",
+    "package",
+    "packages",
+    "post",
+    "postal",
+    "paket",
+    "colis",
+    "shipment",
+    "shipping",
+    "ssl",
+    "click",
+    "alerts",
+    "notification",
+    "notify",
+    "internet",
+    "ibank",
+    "mail",
+    "email",
+    "digital",
+    "auth",
+    "access",
+    "sms",
+    "apps",
+    "live",
+    "trackings",
+    "deliveries",
+    "supports"
   ],
   "scamAffixes": [
     "login",
@@ -201,7 +229,14 @@
         "citibank.com.sg",
         "citibank.com",
         "citi.com",
-        "citibankonline.com"
+        "citibankonline.com",
+        "citibank.com.hk",
+        "citibank.pl",
+        "citibank.co.kr",
+        "citibank.ae",
+        "citibank.com.cn",
+        "citibank.co.id",
+        "citibank.co.in"
       ]
     },
     {
@@ -468,7 +503,16 @@
         "shopeepay.co.th",
         "shopeefood.vn",
         "shope.ee",
-        "shopeepay.tw"
+        "shopeepay.tw",
+        "shopee.cn",
+        "shopee.kr",
+        "shopee.com.mx",
+        "shopee.com.ar",
+        "shopee.com.co",
+        "shopee.cl",
+        "shopee.pl",
+        "shopee.es",
+        "shopee.fr"
       ]
     },
     {
@@ -520,7 +564,14 @@
         "foodpanda.hk",
         "foodpanda.co.th",
         "foodpanda.com.tw",
-        "foodpanda.com.bd"
+        "foodpanda.com.bd",
+        "foodpanda.hu",
+        "foodpanda.ro",
+        "foodpanda.la",
+        "foodpanda.com.kh",
+        "foodpanda.com.mm",
+        "foodpanda.tw",
+        "foodpanda.jp"
       ]
     },
     {
@@ -586,7 +637,8 @@
         "jtexpress.vn",
         "jtexpress.co.th",
         "jtexpress.mx",
-        "jtexpress.com.cn"
+        "jtexpress.com.cn",
+        "jtexpress.com.br"
       ]
     },
     {
@@ -822,7 +874,14 @@
         "hotmail.fr",
         "hotmail.de",
         "hotmail.it",
-        "hotmail.es"
+        "hotmail.es",
+        "microsoft.de",
+        "microsoft.fr",
+        "microsoft.cn",
+        "microsoft.ru",
+        "microsoft.co.il",
+        "microsoft.ai",
+        "microsoft.io"
       ],
       "_domains_note": "live.com and office.com are not listed: OneDrive shares and Microsoft Forms live there and are a favourite phishing host, so they stay open to the phishing lists. Their login pages (login.live.com, account.live.com) are listed."
     },
@@ -870,7 +929,9 @@
         "accounts.google.com",
         "gmail.com",
         "googlemail.com",
-        "myaccount.google.com"
+        "myaccount.google.com",
+        "googledrive.com",
+        "googlemail.de"
       ],
       "_note": "google.com itself is not listed as official: Google Sites, Forms and Docs are hosted there and the phishing lists must still apply to them. 'google' is a weak word because Google owns hundreds of google* domains; google-verify-login.xyz still matches."
     },
@@ -886,7 +947,14 @@
         "paypal.me",
         "paypalobjects.com",
         "paypal-community.com",
-        "paypal.cn"
+        "paypal.cn",
+        "paypal.de",
+        "paypal.co.uk",
+        "paypal.fr",
+        "paypal.es",
+        "paypal.it",
+        "paypal.com.au",
+        "paypal.jp"
       ],
       "benign": [
         "paypay"
@@ -1321,7 +1389,20 @@
     "sharepoint.us",
     "sharepoint.cn",
     "sharepoint.de",
-    "dbsassist.co.uk"
+    "dbsassist.co.uk",
+    "dbs-cardgame.com",
+    "dbs-npc.de",
+    "dbs-lich.de",
+    "dbs-opt.ru",
+    "hdb-egy.com",
+    "uob-bh.com",
+    "health-hub.org.au",
+    "jtexpress-eg.com",
+    "lazada-seller.cn",
+    "dhlexpress.nl",
+    "dhlexpress.fr"
   ],
-  "_brandExempt_platforms": "sharepoint.com, live.com, onmicrosoft.com, microsoftpersonalcontent.com, amazonaws.com and dropboxusercontent.com belong to a brand we model but host pages anyone can publish. Listing them as official would also switch off the phishing lists for them, so they are exempt from brand matching only. citicbank (China CITIC Bank) is one letter from citibank; amdocs-dbs.com is Amdocs' own product. securetrustbank.com is a UK bank, govpaynow.com a US government payment service, mypaynow.com.au an Australian one, paypay-bank.co.jp a Japanese bank. dbsassist.co.uk is a UK background-check service (DBS is also the UK Disclosure and Barring Service)."
+  "_brandExempt_platforms": "sharepoint.com, live.com, onmicrosoft.com, microsoftpersonalcontent.com, amazonaws.com and dropboxusercontent.com belong to a brand we model but host pages anyone can publish. Listing them as official would also switch off the phishing lists for them, so they are exempt from brand matching only. citicbank (China CITIC Bank) is one letter from citibank; amdocs-dbs.com is Amdocs' own product. securetrustbank.com is a UK bank, govpaynow.com a US government payment service, mypaynow.com.au an Australian one, paypay-bank.co.jp a Japanese bank. dbsassist.co.uk is a UK background-check service (DBS is also the UK Disclosure and Barring Service). From the December 2026 top-1M audit, none of them on any phishing list: dbs-cardgame.com (Dragon Ball Super card game), dbs-npc.de, dbs-lich.de and dbs-opt.ru (European companies with the DBS initials), hdb-egy.com (Housing & Development Bank, Egypt), uob-bh.com (Bahrain), health-hub.org.au (an Australian health organisation), jtexpress-eg.com (J&T Express Egypt), lazada-seller.cn (Lazada's China seller site). dhlexpress.nl and dhlexpress.fr are DHL Express country domains; they are exempted rather than listed as official because ownership was not confirmed, so the phishing lists still apply to them.",
+  "_curation_note": "Country domains added in December 2026 from the warnings tools/fp-audit.js reported over the Tranco top 1M: only ones the brand is known to operate (its markets, its country banks, its redirects). Left out on purpose because ownership could not be confirmed: other countries' roblox.*, facebook.* and gmail.* domains, dbs.id, dbs.cl. Those still get a yellow warning, which is the safe side.",
+  "_affixes_note": "Words that, joined to a Singapore brand name, make it read as that brand's own service (dbs-login, dhl-redelivery). A brand beside a word that is not here (dbs-cardgame, hdb-egy) is only a yellow warning unless a scam word or cheap TLD is also present. The logistics and alert words were added in December 2026 from hosts in the live phishing feeds that had fallen to a warning."
 }

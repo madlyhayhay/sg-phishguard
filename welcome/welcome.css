@@ -1,0 +1,64 @@
+/* First run: what the extension does, in the order someone will meet it. */
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(60rem 26rem at 50% -6rem, color-mix(in srgb, var(--brand) 14%, transparent), transparent 70%),
+    var(--bg);
+}
+.wrap { max-width: 42rem; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-7); }
+
+.lang { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
+.lang label { font-size: var(--fs-xs); font-weight: 650; color: var(--muted); }
+.lang select { width: auto; min-height: 36px; padding: 4px 10px; font-size: var(--fs-xs); }
+
+.hero { text-align: center; margin: var(--space-5) 0 var(--space-6); }
+.hero-shield {
+  width: 84px; height: 84px; display: block; margin: 0 auto var(--space-4);
+  filter: drop-shadow(0 14px 24px color-mix(in srgb, var(--brand) 35%, transparent));
+}
+.hero h1 { font-size: clamp(var(--fs-xl), 5vw, 2.5rem); letter-spacing: -0.03em; }
+.lead { font-size: var(--fs-md); color: var(--ink-2); max-width: 46ch; margin: var(--space-3) auto 0; }
+
+.eyebrow { margin-bottom: var(--space-3); }
+ol.levels { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-3); }
+.level {
+  display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); align-items: start;
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--tone-solid);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+.level.ok   { --tone: var(--ok);   --tone-bg: var(--ok-bg);   --tone-solid: var(--ok-solid); }
+.level.warn { --tone: var(--warn); --tone-bg: var(--warn-bg); --tone-solid: var(--warn-solid); }
+.level.bad  { --tone: var(--bad);  --tone-bg: var(--bad-bg);  --tone-solid: var(--bad-solid); }
+.level-icon, .tip-icon {
+  width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--tone-bg, var(--brand-soft)); color: var(--tone, var(--brand));
+}
+.level-icon .icon, .tip-icon .icon { width: 22px; height: 22px; stroke-width: 2.2; }
+.level h3, .tip h3 { font-size: var(--fs-md); margin-bottom: 4px; }
+.level p, .tip p { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+
+.tip { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); padding: var(--space-4) var(--space-5); }
+
+.helpline {
+  display: flex; gap: var(--space-3); align-items: flex-start;
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
+}
+.helpline .icon { width: 20px; height: 20px; color: var(--brand); margin-top: 2px; }
+.helpline p { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+
+.actions { display: grid; justify-items: center; gap: var(--space-3); margin-top: var(--space-6); }
+button.big { min-height: 54px; min-width: 18rem; font-size: var(--fs-md); border-radius: 14px; }
+
+@media (max-width: 560px) {
+  .wrap { padding-inline: var(--space-4); }
+  .level { padding: var(--space-4); }
+  button.big { width: 100%; min-width: 0; }
+}

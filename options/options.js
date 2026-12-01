@@ -68,6 +68,7 @@ function fillForm() {
   $('feedOpenphish').checked = settings.feeds.openphish;
   $('feedArmy').checked = settings.feeds.phishingarmy;
   $('expand').checked = settings.expandShorteners;
+  $('domainAge').checked = settings.domainAge;
   $('sb').checked = settings.safeBrowsing.enabled;
   $('sbKey').value = settings.safeBrowsing.apiKey;
   $('local').checked = settings.scoreLocal;
@@ -102,6 +103,13 @@ async function reloadDict() {
   $('expand').addEventListener('change', async () => {
     if ($('expand').checked && !(await ask(['<all_urls>']))) { $('expand').checked = false; return; }
     settings.expandShorteners = $('expand').checked;
+    await persist();
+  });
+  // The registration lookup can be answered by any registry's server, so it needs the same broad
+  // permission as following short links. Asked for only when switched on.
+  $('domainAge').addEventListener('change', async () => {
+    if ($('domainAge').checked && !(await ask(['<all_urls>']))) { $('domainAge').checked = false; return; }
+    settings.domainAge = $('domainAge').checked;
     await persist();
   });
   $('sb').addEventListener('change', async () => {
@@ -141,6 +149,7 @@ async function reloadDict() {
       if (clean.feeds) clean.feeds = { openphish: false, phishingarmy: false, phishdb: false };
       if (clean.safeBrowsing) clean.safeBrowsing.enabled = false;
       clean.expandShorteners = false;
+      clean.domainAge = false;
       settings = Object.assign({}, settings, clean);
       await persist(); fillForm(); await reloadDict();
       $('importMsg').textContent = dict['opt.importOk'];

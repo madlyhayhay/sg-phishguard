@@ -130,14 +130,70 @@ async function safeBrowsingLookup(url, apiKey) {
 }
 // ===== END OPTIONAL HOOK =====
 
+// ===== OPTIONAL: domain age (OFF by default) =====
+// Most scam sites are days old when they are used, while real banks and shops have had their
+// names for years, so a brand-new registration is one of the strongest signs there is. Finding out
+// needs a lookup: the registrable domain only (never the address or the path) is sent to rdap.org,
+// which forwards to the registry's own RDAP service (RFC 9083). Answers are kept for a week, so a
+// site is looked up at most once a week, and a lookup that fails or is slow simply adds nothing.
+const AGE_TTL = 7 * 86400000, AGE_MAX = 1000;
+const ageMemo = new Map();
+const ageInFlight = new Map();
+async function domainAgeDays(res) {
+  const reg = res.registrable;
+  if (!reg || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(reg)) return null;
+  // Free hosting has no registration of its own to look up, an IP has no name at all, and the big
+  // reputable sites are not worth a request.
+  if (res.reasons.some((r) => r.id === 'free_hosting' || r.id === 'ip_host')) return null;
+  const { brands } = await getData();
+  if ((brands.reputable || []).some((d) => PG.hostMatches(res.host, d))) return null;
+
+  const hit = ageMemo.get(reg);
+  if (hit && Date.now() - hit.t < AGE_TTL) return hit.days;
+  if (!ageMemo.size) {
+    const stored = (await chrome.storage.local.get('ageCache')).ageCache || {};
+    for (const [k, v] of Object.entries(stored)) ageMemo.set(k, v);
+    const again = ageMemo.get(reg);
+    if (again && Date.now() - again.t < AGE_TTL) return again.days;
+  }
+  if (ageInFlight.has(reg)) return ageInFlight.get(reg);
+  const job = (async () => {
+    let days = null;
+    try {
+      const r = await fetch('https://rdap.org/domain/' + encodeURIComponent(reg), {
+        credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',
+        headers: { Accept: 'application/rdap+json, application/json' }, signal: AbortSignal.timeout(2500)
+      });
+      if (r.ok) days = PG.registrationAgeDays(await r.json(), Date.now());
+    } catch (e) { /* offline, slow or no RDAP for this ending: no signal */ }
+    ageMemo.set(reg, { t: Date.now(), days });
+    if (ageMemo.size > AGE_MAX) ageMemo.delete(ageMemo.keys().next().value);
+    chrome.storage.local.set({ ageCache: Object.fromEntries(ageMemo) }).catch(() => {});
+    return days;
+  })();
+  ageInFlight.set(reg, job);
+  try { return await job; } finally { ageInFlight.delete(reg); }
+}
+// ===== END OPTIONAL =====
+
 async function analyzeFull(url, page) {
   const settings = await SGSettings.get();
   let res = await analyzeLocal(url, settings, page);
   if (res.unsupported || res.official || res.trusted || res.local) return res;
 
+  // Signals that need a lookup somewhere else. Each one is off unless the user switched it on and
+  // granted the permission, and all of them are folded into one re-score.
+  const extra = [];
   if (settings.safeBrowsing.enabled && settings.safeBrowsing.apiKey && await hasPermission(['https://safebrowsing.googleapis.com/*'])) {
-    if (await safeBrowsingLookup(url, settings.safeBrowsing.apiKey)) res = await analyzeLocal(url, settings, page, [{ id: 'safe_browsing' }]);
+    if (await safeBrowsingLookup(url, settings.safeBrowsing.apiKey)) extra.push({ id: 'safe_browsing' });
   }
+  if (settings.domainAge && await hasPermission(['<all_urls>'])) {
+    const { rules } = await getData();
+    const rule = rules.rules.find((r) => r.id === 'young_domain');
+    const days = await domainAgeDays(res);
+    if (rule && days != null && days < (rule.max_days || 30)) extra.push({ id: 'young_domain', params: { days } });
+  }
+  if (extra.length) res = await analyzeLocal(url, settings, page, extra);
 
   if (res.reasons.some((r) => r.id === 'shortener') && settings.expandShorteners && await hasPermission(['<all_urls>'])) {
     const dest = await expandUrl(url);
@@ -522,9 +578,19 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (JSON.stringify(was) !== JSON.stringify(now)) SGSettings.get().then(syncFeedRules);
 });
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async (details) => {
   const { settings } = await chrome.storage.local.get('settings');
-  if (!settings) await SGSettings.save(SGSettings.DEFAULTS);
+  if (!settings) {
+    // Start in the browser's own language when it is one we have, so the very first page someone
+    // sees (the welcome page below) is already readable.
+    const ui = String((self.navigator && navigator.language) || 'en').toLowerCase();
+    const language = ui.startsWith('zh') ? 'zh' : ui.startsWith('ms') ? 'ms' : 'en';
+    await SGSettings.save(Object.assign({}, SGSettings.DEFAULTS, { language }));
+  }
+  // A first install opens the welcome page once. Updates and reloads never do.
+  if (details && details.reason === 'install') {
+    chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') }).catch(() => {});
+  }
   chrome.alarms.create('feeds', { periodInMinutes: 1440 });
   chrome.alarms.create('prune', { periodInMinutes: 5 });
   buildMenu();

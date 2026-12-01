@@ -31,6 +31,22 @@ jobs:
       - name: Real browser
         run: node tests/browser-test.js
 
+      # Real-world false alarms: score the top 200,000 sites of one fixed Tranco list and fail if
+      # any of them reaches the full-page block (bundled blocklist included). The list is pinned by
+      # its permanent ID (N2V3W, 30 November 2026), so a site entering today's ranking cannot turn
+      # a build red by itself; move the ID forward on purpose, after running tools/fp-audit.js.
+      - name: No real site in the top 200,000 is blocked
+        run: |
+          if curl -fsSL --retry 3 -o /tmp/tranco.csv https://tranco-list.eu/download/N2V3W/200000; then
+            set +e
+            node tools/fp-audit.js /tmp/tranco.csv 200000 > /tmp/audit.txt
+            code=$?
+            head -n 40 /tmp/audit.txt
+            exit $code
+          else
+            echo "::warning::The Tranco list could not be downloaded, so the false-alarm audit was skipped."
+          fi
+
       - name: Data files are valid and fully translated
         run: |
           node -e "

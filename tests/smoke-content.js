@@ -180,6 +180,29 @@ const check = async (name, fn) => {
     assert.strictEqual(banners.length, 0);
   });
 
+  await check('a dangerous page covers its own login form straight away', async () => {
+    const dom = run({ hasLogin: true, reply: () => RISKY });
+    await tick(20);
+    dom.dispatch('DOMContentLoaded', {});
+    await tick(20);
+    const text = dom.document.documentElement.childNodes[0].shadow.textContentTree;
+    assert.match(text, /form\.title|Do not type/i, 'expected the do-not-type dialog before any click');
+  });
+
+  await check('a page that is only suspicious waits until the field is reached', async () => {
+    const WARN = { res: Object.assign({}, RISKY.res, { level: 'warn', score: 50 }), ui: {}, linkBadges: true };
+    const dom = run({ hasLogin: true, reply: () => WARN });
+    await tick(20);
+    dom.dispatch('DOMContentLoaded', {});
+    await tick(20);
+    const before = dom.document.documentElement.childNodes[0].shadow.textContentTree;
+    assert.doesNotMatch(before, /form\.title/, 'a yellow warning should not pop a dialog by itself');
+    dom.dispatch('focusin', { target: dom.passwordField });
+    await tick(20);
+    const after = dom.document.documentElement.childNodes[0].shadow.textContentTree;
+    assert.match(after, /form\.title/, 'reaching the password field should raise the dialog');
+  });
+
   await check('keystrokes are held back until the score is known', async () => {
     const dom = run({ hasLogin: true, neverReply: true });   // reply withheld on purpose
     let prevented = false;

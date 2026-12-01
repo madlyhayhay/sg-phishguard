@@ -25,13 +25,14 @@ So a known scam site cannot load at all, and an unknown one cannot be typed into
 
 Also:
 
-- **Before you type**: if a page has a password or payment field and scores 40 or more, a "Do not type here" dialog appears the first time you click into the field. Keystrokes into that field are held back until the score is known, so the warning can never arrive after the password has been typed.
+- **Before you type**: if a page has a password or payment field and scores 40 or more, a "Do not type here" dialog appears the first time you click into the field; on a page that scores 70 or more it covers the form as soon as the page has loaded, before anyone can click. Keystrokes into that field are held back until the score is known, so the warning can never arrive after the password has been typed.
 - **Inside embedded boxes too**: a scam sign-in box is often an iframe borrowed from another site while the address bar still shows the page you trust. Each frame is checked on its own address, and a risky one gets the dialog over the top of its fake form. A frame stays completely silent unless it actually asks for a password or card details, so ad frames cost nothing.
 - **Real site button**: when a brand is being imitated, the warning shows the real domain ("This site is pretending to be DBS. The real DBS site is dbs.com.sg") with a button to open it.
 - **Toolbar popup**: score, reasons, "Report this page" (opens the ScamShield site and copies the URL to your clipboard), "Trust this site".
 - **Right-click a link** > "Check this link with SG PhishGuard": scores it without opening it and shows a notification.
 - **Link badges**: hover or focus a link on any page (including Gmail) and a small coloured badge appears next to it if it looks risky. Debounced, and only links you point at are checked.
-- **Scam practice page**: 10 sample Singapore scam messages. Nothing on it is a link.
+- **Scam practice quiz**: 13 messages people in Singapore really receive, most of them scams and three genuine (a DBS one-time PIN, a SingPost delivery notice, an IRAS notice from the `gov.sg` sender). For each one you decide "scam" or "genuine", then see why and what the engine makes of the address, with a running score. Nothing on it is a link.
+- **Welcome page**: opens once, on first install, in the browser's own language. It shows what the yellow banner, the red page and the "Do not type here" dialog mean and what to do about each, and how to pin the shield to the toolbar.
 - **Languages**: English, Simplified Chinese, Malay (`i18n/*.json`).
 - **Allowlist**: "Trust this site" per domain. Official domains from `data/brands.json` and any `*.gov.sg` are never warned about.
 - **Settings**: sensitivity, language, optional lookups, allowlist editor, export/import, local-only counters.
@@ -53,9 +54,9 @@ No build step. After editing any file, press the reload arrow on the extension c
 node tests/run-tests.js
 ```
 
-Needs Node 18+ and nothing else. It runs helper unit tests, checks that every rule has a translation in all three languages, checks page-content cases (a shop checkout that lists PayNow, a login page with "Sign in with Google" buttons, a fake Microsoft sign-in, a form posting passwords elsewhere), then scores a corpus of 132 URLs (76 legitimate sites, 56 fake lookalikes and scam patterns) and prints precision, recall and false positives. Twenty-two of the legitimate sites are real domains an earlier engine blocked outright; eleven of the scams are shaped like live OpenPhish entries for global brands.
+Needs Node 18+ and nothing else. It runs helper unit tests, checks that every rule has a translation in all three languages, checks page-content cases (a shop checkout that lists PayNow, a login page with "Sign in with Google" buttons, a fake Microsoft sign-in, a form posting passwords elsewhere), then scores a corpus of 134 URLs (78 legitimate sites, 56 fake lookalikes and scam patterns) and prints precision, recall and false positives. Twenty-four of the legitimate sites are real domains an earlier engine blocked outright; eleven of the scams are shaped like live OpenPhish entries for global brands.
 
-Latest run: 132/132 corpus cases correct, 0 false positives on the 76 legitimate URLs, 56/56 scams flagged, 43/43 of the "should fully block" cases blocked.
+Latest run: 134/134 corpus cases correct, 0 false positives on the 78 legitimate URLs, 56/56 scams flagged, 43/43 of the "should fully block" cases blocked.
 
 **The corpus alone cannot tell you the false-positive rate**, because it is hand-written and the weights were tuned against it. Two further checks can:
 
@@ -65,14 +66,22 @@ node tests/smoke-content.js
 node tests/browser-test.js
 ```
 
-The first loads the service worker against stubbed Chrome APIs and checks its wiring: scoring, translation, the allowlist, the redirect to the warning page, "proceed anyway", the counters, the pasted-message checker, the right-click check, frame verdicts not disturbing page verdicts, and the declarativeNetRequest rules (that the static ruleset matches the blocklist, that a heuristic block teaches Chrome the host, that allow rules land before a bypass navigates, that expired holes are cleaned up, and that another extension's block is not labelled a scam). 25 checks.
+The first loads the service worker against stubbed Chrome APIs and checks its wiring: scoring, translation, the allowlist, the redirect to the warning page, "proceed anyway", the counters, the pasted-message checker, the right-click check, frame verdicts not disturbing page verdicts, and the declarativeNetRequest rules (that the static ruleset matches the blocklist, that a heuristic block teaches Chrome the host, that allow rules land before a bypass navigates, that expired holes are cleaned up, and that another extension's block is not labelled a scam), and the optional domain-age lookup (that it sends nothing while switched off, never asks about official or trusted sites, and looks each domain up only once). 35 checks.
 
-The second runs the content script against a hand-built minimal DOM and checks the frame behaviour: that a page scores itself and shows the banner, that a frame with no login form sends no messages at all, that a frame asking for a password scores itself and covers the form, and that held-back keystrokes are always released -- including when the service worker never answers, since a guard that could lock someone out of a real login form would be worse than the problem it solves. 9 checks.
+The second runs the content script against a hand-built minimal DOM and checks the frame behaviour: that a page scores itself and shows the banner, that a frame with no login form sends no messages at all, that a frame asking for a password scores itself and covers the form, that a dangerous page covers its own form at once while a merely suspicious one waits for the field to be reached, and that held-back keystrokes are always released -- including when the service worker never answers, since a guard that could lock someone out of a real login form would be worse than the problem it solves. 11 checks.
 
 The third is the one that settles arguments: it loads the extension into the Chrome on your machine
 and checks what no stub can fake -- that Chrome accepts the packed static ruleset, that a host on the
-bundled list genuinely never loads, and that the popup, settings, warning and practice pages render
-without throwing. 13 checks.
+bundled list genuinely never loads, that the popup, settings, warning and practice pages render
+without throwing, that the quiz marks an answer, and that a first install opens the welcome page
+exactly once. 14 checks.
+
+CI runs all four on every push, then one more: it scores the top 200,000 sites of a pinned Tranco
+list (ID `N2V3W`, 30 November 2026) and fails if any of them reaches the full-page block. The weekly
+blocklist refresh runs the same check before it is allowed to commit, so a feed that lists a
+popular real site can never reach the list Chrome enforces. The list is pinned so that a site
+entering today's ranking cannot turn a build red by itself; move the ID forward on purpose, after
+running `tools/fp-audit.js` on the new list.
 
 It needs no network (a blocked request fails before DNS, and the test page is served from localhost)
 and no dependencies. Two details worth knowing if you touch it:
@@ -97,10 +106,10 @@ Latest run, over the **Tranco top 1,000,000 (December 2026)**:
 | | Top 200,000 | Top 1,000,000 |
 |---|---|---|
 | Full-page blocks, v1.3 | 61 | 325 |
-| Full-page blocks, now | **0** | **23** |
-| Yellow warnings, now | 164 (0.08%) | 1,027 (0.10%) |
+| Full-page blocks, now | **0** | **26** |
+| Yellow warnings, now | 156 (0.08%) | 979 (0.10%) |
 
-v1.3 blocked Maybank Malaysia (as a MariBank typo), China CITIC Bank, Medibank, the Hong Kong and Bangladesh police, Shopee's own regional sites, and `dhl24.com.pl`, the real DHL Poland site, which was also on the bundled blocklist, so Chrome refused to load it at all. All of those are now regression tests. The 23 blocks left in the top million are almost all scam-shaped names (`microsoft-support.net`, `microsoft-update.com`, `instagram-help.com`, `lnstagram-help.com`, `steam-account.ru`) or casino domains on cheap TLDs, which the top-million list contains too. Most of the warnings were already there in v1.3: a cheap TLD plus a random-looking name (`melbet-414530.top`), or punycode on a cheap TLD. The new ones are a global brand's name on another country's domain (`microsoft.de`, `roblox.com.bo`). Brands own most of those and redirect them straight to the real site, but the same pattern is common in phishing.
+v1.3 blocked Maybank Malaysia (as a MariBank typo), China CITIC Bank, Medibank, the Hong Kong and Bangladesh police, Shopee's own regional sites, and `dhl24.com.pl`, the real DHL Poland site, which was also on the bundled blocklist, so Chrome refused to load it at all. All of those are now regression tests. The 26 blocks left in the top million are mostly scam-shaped names (`microsoft-support.net`, `microsoft-update.com`, `instagram-help.com`, `lnstagram-help.com`, `steam-account.ru`) or casino domains on cheap TLDs, which the top-million list contains too. A handful are Singapore-brand lookalikes whose owner could not be confirmed (`dhl-usa.com`, `dhlshipping.app`, `singteldigital.com`); they stay blocked on purpose, because for a lookalike of a bank or courier the safe mistake is the block, and "Trust this site" or a `brandExempt` entry undoes it once ownership is known. Most of the warnings were already there in v1.3: a cheap TLD plus a random-looking name (`melbet-414530.top`), or punycode on a cheap TLD. The new ones are a global brand's name on another country's domain (`microsoft.de`, `roblox.com.bo`). Brands own most of those and redirect them straight to the real site, but the same pattern is common in phishing.
 
 ```bash
 node tools/recall-audit.js openphish.txt phishing-domains-ACTIVE.txt
@@ -222,7 +231,7 @@ node tools/fp-audit.js path/to/top-1m.csv 200000
 
 
 
-- **Bundled Singapore blocklist** (`data/sg-blocklist.json`): hosts from those same feeds that imitate the brands in `brands.json` (DBS, POSB, OCBC, UOB, SingPass, CPF, IRAS, SingPost, Shopee and so on). Works offline, matches the host and its subdomains, and blocks outright. Rebuild it with `node tools/update-blocklist.js` (about 3 minutes; `--small` skips the big list), which also regenerates `data/dnr-rules.json`.
+- **Bundled Singapore blocklist** (`data/sg-blocklist.json`): hosts from those same feeds that imitate the Singapore brands in `brands.json` (DBS, POSB, OCBC, UOB, SingPass, CPF, IRAS, SingPost, Shopee and so on). Works offline, matches the host and its subdomains, and blocks outright. The global brands (`intl`) are left out on purpose: with them in, one rebuild grew the list from about 640 hosts to over 15,000, all of which the full Phishing.Database list already blocks. Rebuild it with `node tools/update-blocklist.js` (about 3 minutes; `--small` skips the big list), which also regenerates `data/dnr-rules.json`.
 - **Daily updates (on by default, switchable in Settings)**: the extension downloads the Phishing.Database active-domains list (about 11 MB the first time), the OpenPhish URL feed and the Phishing Army domain list. Everything is matched on your device. Three hosts appear in `host_permissions` for the downloads: `raw.githubusercontent.com`, `openphish.com` and `phishing.army`.
 - The big list is stored in 64 shards and looked up by a hash of the hostname, so checking an address reads a few kilobytes rather than the whole list. That keeps the service worker cheap to wake.
 - URLhaus is no longer included: its public download endpoints now return HTTP 410.
@@ -235,6 +244,7 @@ The popup has a "Got a suspicious message?" box. Paste an SMS, WhatsApp message 
 
 Each one asks Chrome for permission when you switch it on.
 
+- **Check how new a website is**: most scam sites are days old when they are used, while real banks and shops have had their names for years. When on, the registrable domain of each site you visit (`example.com`, never the address or the path) is looked up through [rdap.org](https://rdap.org/), which forwards to the registry's own RDAP service. Answers are cached for a week and a slow or failed lookup adds nothing. A domain under 30 days old adds 30 points: not a warning on its own, but enough to make a page titled "DBS iBanking" with a PIN box on a brand-new domain a full block. Official, trusted, reputable and free-hosting addresses are never looked up.
 - **Expand short links**: sends a `HEAD` request to the short-link service and follows redirects. That service learns the link was checked.
 - **Google Safe Browsing**: marked hook in `service-worker.js` (`OPTIONAL HOOK`). You supply your own API key. When on, the checked URL is sent to Google.
 
@@ -284,7 +294,7 @@ system for reduced motion.
 | `activeTab` | Lets the popup read the address of the tab you are looking at when you click the icon. |
 | Content script on `http://*/*`, `https://*/*` | Needed to show the banner, the "do not type here" dialog and link badges, and to hold back typing until the score is known. It runs at `document_start` so the guard is in place before a login form can appear. It scores on this device and sends nothing out, and reads page text only when a login or payment form is present. |
 | Host access: `openphish.com`, `phishing.army` | Download the two public phishing lists once a day. Nothing about your browsing is sent. |
-| Optional: `safebrowsing.googleapis.com`, `<all_urls>` | Requested only when you enable the matching option. `<all_urls>` is for following short links, because their destination can be anywhere. |
+| Optional: `safebrowsing.googleapis.com`, `<all_urls>` | Requested only when you enable the matching option. `<all_urls>` is for following short links, whose destination can be anywhere, and for the domain-age lookup, which rdap.org forwards to whichever registry holds the domain. |
 
 Not requested: `tabs`, `history`, `cookies`, `webRequest`, `scripting`, `clipboardWrite`.
 
@@ -299,7 +309,7 @@ Not requested: `tabs`, `history`, `cookies`, `webRequest`, `scripting`, `clipboa
 ## Limitations
 
 - Heuristics, not certainty. It will miss scams that use a clean-looking domain with no Singapore brand cues, and it can flag unusual but legitimate sites. Use "Trust this site" for those.
-- It does not know how old a domain is (that needs a network lookup). "New domain patterns" only look at the name (digits/years).
+- By default it does not know how old a domain is, because that needs a network lookup; switch on "Check how new a website is" in Settings for that. Without it, "new domain patterns" only look at the name (digits/years).
 - A host on a list is stopped before it loads. A page caught only by the scoring rules may paint briefly before the warning replaces it; typing into a password or payment field is held back until the score is known, but the page is not blanked. In-page content such as QR codes or pictures of links is not checked.
 - Session rules learned from the engine are capped at 500 hosts and dynamic feed rules at 4,000, which is well inside Chrome's limits but means a very long browsing session may evict the oldest.
 - Inside a frame there is no banner and no link badges: those belong to the page as a whole. A risky frame is only called out once it asks for a password or card details, so a frame that is merely suspicious and asks for nothing passes without comment.
@@ -347,17 +357,31 @@ The toolbar popup, with the score, the reasons and a way to reach the real site:
 
 <img src="docs/screenshots/popup.png" width="360" alt="The toolbar popup">
 
-The in-page banner, over a page that is asking for a banking PIN:
+A fake bank login on an ordinary-looking address. The red banner is drawn as soon as the page
+loads, and because the page asks for a PIN, "Do not type here" covers the form before anyone can
+click into it:
 
-![The in-page banner](docs/screenshots/banner.png)
+![The in-page banner and dialog](docs/screenshots/banner.png)
 
 Settings:
 
 ![The settings page](docs/screenshots/settings.png)
 
-The practice page, with the first answer opened:
+The scam-or-genuine quiz, with the first message answered:
 
-![The scam practice page](docs/screenshots/practice.png)
+![The scam practice quiz](docs/screenshots/practice.png)
+
+The welcome page a first install opens:
+
+![The welcome page](docs/screenshots/welcome.png)
+
+## Publishing
+
+`node tools/package.js` builds the Chrome Web Store upload (`dist/sg-phishguard-<version>.zip`,
+only the files the extension runs on), and `node tools/screenshots.js --store` the store's 1280x800
+screenshots and 440x280 promo tile. [docs/chrome-web-store.md](docs/chrome-web-store.md) has the
+listing text, a justification for every permission, the privacy answers and the steps; the privacy
+policy is [PRIVACY.md](PRIVACY.md).
 
 ## Folder layout
 
@@ -368,16 +392,19 @@ content/      content.js (banner, form guard, link badges)
 popup/        toolbar popup
 options/      settings page
 warning/      full-page interstitial
-practice/     scam practice page
-shared/       settings, i18n helper, shared CSS
-data/         brands.json, rules.json, sg-blocklist.json
+practice/     scam-or-genuine quiz (samples.js holds the messages)
+welcome/      first-run page
+shared/       design system (ui.css), settings, i18n helper
+data/         brands.json, rules.json, never-block.json (what a feed may never block),
+              sg-blocklist.json, dnr-rules.json
 i18n/         en.json, zh.json, ms.json
 icons/
 tests/        run-tests.js (scoring), smoke-worker.js (service worker), smoke-content.js (page +
-              frame behaviour), demo/ (two harmless pages to try it on)
+              frame behaviour), browser-test.js (real Chrome), demo/ (two harmless pages to try it on)
 tools/        update-blocklist.js (rebuild the bundled list), build-dnr.js (rules Chrome enforces),
               fp-audit.js (measure false positives against real domains),
-              recall-audit.js (measure detection against real phishing lists)
-data/         brands.json, rules.json, never-block.json (what a feed may never block),
-              sg-blocklist.json, dnr-rules.json
+              recall-audit.js (measure detection against real phishing lists),
+              screenshots.js (README and store images), package.js (store upload)
+docs/         screenshots/, chrome-web-store.md
+PRIVACY.md    the privacy policy the store listing links to
 ```
